@@ -1,3 +1,4 @@
+import { ConfirmationPanel } from '../../components/ui/ConfirmationPanel';
 import { useEffect, useState } from 'react';
 import { Gamepad2, Keyboard, LockKeyhole, ShieldAlert, Unplug } from 'lucide-react';
 import { useAppDataService, useAppSnapshot } from '../../app/appDataContext';
@@ -61,22 +62,14 @@ export function DriveControlPanel() {
         {control?.notice && <p>{control.notice}</p>}
         {control?.error && <p role="alert">{control.error}</p>}
         {confirmingTake && (
-          <div className={`${styles.confirm} ${styles.confirmTake}`} role="dialog" aria-label="Take control?">
-            <p>Take control?</p>
-            <div className={styles.confirmActions}>
-              <button type="button" className={styles.cancel} onClick={() => setConfirmingTake(false)}>Cancel</button>
-              <button type="button" className={styles.take} onClick={() => { setConfirmingTake(false); service.takeControl(); }}>Take control</button>
-            </div>
-          </div>
+          <ConfirmationPanel title="Take control?" label="Take control"
+            onCancel={() => setConfirmingTake(false)}
+            onConfirm={() => { setConfirmingTake(false); service.takeControl(); }} />
         )}
         {confirmingRelease && (
-          <div className={styles.confirm} role="dialog" aria-label="Release drivestop?">
-            <p>Release drivestop?</p>
-            <div className={styles.confirmActions}>
-              <button type="button" className={styles.cancel} onClick={() => setConfirmingRelease(false)}>Cancel</button>
-              <button type="button" className={styles.release} onClick={() => { setConfirmingRelease(false); safety.releaseDrivestop(); }}>Release</button>
-            </div>
-          </div>
+          <ConfirmationPanel title="Release drivestop?" label="Release" danger disabled={!releaseAllowed}
+            onCancel={() => setConfirmingRelease(false)}
+            onConfirm={() => { setConfirmingRelease(false); safety.releaseDrivestop(); }} />
         )}
 
         {control && <button type="button" disabled={!holder} onClick={() => service.clearErrors()}>Clear errors</button>}

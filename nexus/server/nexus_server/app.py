@@ -16,6 +16,7 @@ from nexus_server.drive_motion import MotionPublisher
 from nexus_server.drivestop import DrivestopStore
 from nexus_server.drivestop_ros import configure_drivestop
 from nexus_server.health import build_health
+from nexus_server.launch_api import RosLaunchAgent, create_launch_router
 from nexus_server.pin import verify_configured_pin
 from nexus_server.ros_runtime import RosRuntime
 from nexus_server.session import COOKIE_NAME, scope_has_session, session_cookie_ok, sign_session
@@ -44,6 +45,8 @@ def create_app(
     rate = telemetry_hz if telemetry_hz is not None else float(os.environ.get("NEXUS_TELEMETRY_HZ", "5"))
     hub = TelemetryHub(store, hz=rate)
     selected.add_configurator(lambda node: configure_drivestop(node, store))
+    launch_agent = RosLaunchAgent(selected)
+    selected.add_configurator(launch_agent.attach)
     pin_required = (
         require_pin
         if require_pin is not None
@@ -83,6 +86,14 @@ def create_app(
 
     def _authed(scope: dict) -> bool:
         return (not pin_required) or scope_has_session(scope, secret)
+
+    def require_launch_session(request: Request) -> None:
+        if not _authed(request.scope):
+            raise HTTPException(401, "PIN authentication is required for system startup")
+
+    app.include_router(create_launch_router(
+        launch_agent, require_launch_session, control.clear_drive_ownership,
+    ))
 
     @app.get("/health")
     def health():

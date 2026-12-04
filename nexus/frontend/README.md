@@ -8,7 +8,7 @@ demo and uses typed fixtures. The Docker image builds the same UI with
 ## Commands
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run lint
 npm test
@@ -19,6 +19,9 @@ npm run test:e2e
 Open `/rover` for the operator workspace or `/login` for the demo entrance.
 The mock app starts with drivestop asserted, ODrive idle, and drive input
 disabled.
+
+In live mode, open `/launch` to manage the profiles reported by the ROS launch
+agent. See the [Gazebo workflow](../README.md#gazebo-check) for setup.
 
 The transport boundary is `src/services/contracts/AppDataService.ts`. The live
 implementation is `src/services/live/LiveTelemetryService.ts`. It subscribes to

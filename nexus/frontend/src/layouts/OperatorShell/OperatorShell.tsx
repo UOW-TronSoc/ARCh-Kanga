@@ -22,7 +22,8 @@ const navItems = [
 export function OperatorShell() {
   const safety = useSafetyState();
   const service = useAppDataService();
-  const holdingControl = useAppSnapshot().control?.role === 'holder';
+  const { connection, control } = useAppSnapshot();
+  const holdingControl = control?.role === 'holder' && safety.whsOnline && !connection.stale;
   const onRover = useMatch(ROVER_PATH) !== null;
   const { pathname } = useLocation();
   const pageName = navItems.find((item) => item.to === pathname)?.label ?? 'Rover';
@@ -40,7 +41,7 @@ export function OperatorShell() {
     <ControlFocusProvider>
       <OperatorInputCoordinator>
         <div className={styles.shell}>
-          <header className={`${styles.topbar} ${safety.drivestop ? styles.drivestopActive : ''} ${holdingControl ? styles.controlHeld : ''}`}>
+          <header className={`${styles.topbar} ${safety.whsOnline && safety.drivestop ? styles.drivestopActive : ''} ${holdingControl ? styles.controlHeld : ''}`}>
             <div className={styles.leading}>
               <button type="button" className={styles.menuButton} aria-expanded={navOpen} aria-label="Show navigation" onClick={() => setNavOpen((open) => !open)}>
                 <Menu size={22} strokeWidth={1.8} />

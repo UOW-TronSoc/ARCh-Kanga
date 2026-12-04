@@ -181,7 +181,7 @@ Rules:
 - Start from `STOPPED`, or retry from `FAILED`.
 - Stop from `STARTING` or `RUNNING`.
 - Restart only from `RUNNING`.
-- Reject requests during transitions.
+- While `STARTING`, allow only Stop. While `STOPPING`, reject lifecycle requests.
 - Never start over, stop, or restart an `UNMANAGED` stack.
 - Intentional shutdown becomes `STOPPED`; unexpected exit becomes `FAILED`.
 
@@ -242,9 +242,9 @@ session when a PIN is configured. An unavailable ROS node/agent returns HTTP
 503; an unknown system or rejected transition returns HTTP 409. Polling is the
 initial status mechanism. A WebSocket may be added later only if useful.
 
-## React System Startup page
+## Operator pages
 
-The protected `/systems` page consumes the fixed API. It shows, for every
+The legacy basestation’s protected `/systems` page consumes the fixed API. It shows, for every
 returned profile:
 
 - label, process state, and independent health state;
@@ -256,6 +256,11 @@ It disables duplicate actions during transitions, periodically refreshes, and
 never infers health from process state. Stop and restart ask for confirmation
 because they change an owned rover process group. The page never sends a
 command, launch file, or argument.
+
+NEXUS exposes the same lifecycle routes from its protected `/launch` page.
+NEXUS confirms Start as well as Stop and Restart, and clears its drive
+ownership on a successful Stop or Restart of Core Rover or Core Simulation.
+See the [NEXUS live and Gazebo workflow](../../nexus/README.md#launch-manager).
 
 ## Adding subsystems
 

@@ -3,6 +3,7 @@
   color-scheme: dark;
   --background: #08090b;
   --surface: #111316;
+  --surface-telemetry: rgb(17 19 22 / .94);
   --surface-raised: #1a1d21;
   --surface-hover: #24282d;
   --border-subtle: rgb(174 198 205 / 0.11);

@@ -65,23 +65,38 @@ arms again.
 The rover model is Git LFS. Run `git lfs pull` on a clean checkout before
 building the image.
 
+## Launch manager
+
+Open `/launch` in live NEXUS. It uses the same PIN-protected `/api/systems`
+contract as System Startup in the legacy basestation. Both pages send
+only a profile ID and a fixed Start, Stop, or Restart action to the same
+ROS launch agent. The agent supplies the available actions and reports
+process state separately from health. An externally started stack can show
+as **UNMANAGED** and must be stopped where it was started.
+
+NEXUS asks for confirmation before all three actions. A successful Stop or
+Restart of **Core Rover** or **Core Simulation** through NEXUS clears its
+drive ownership and disarms input. Take control again after bringing the
+stack up. This ownership reset is local to the NEXUS API. The legacy
+basestation shares the process state and manages its own operator control.
+
 ## Gazebo check
 
-Inside the ROS dev container (`./scripts/docker_shell.bash`):
+In the ROS dev container (`./scripts/docker_shell.bash`), source the built
+workspace and start the launch agent:
 
 ```bash
 source /opt/ros/humble/setup.bash
 source /workspace/install/setup.bash
-ros2 launch kanga_whs whs.launch.py
+ros2 launch kanga_launch_agent launch_agent.launch.py
 ```
 
-In a second shell in the same container:
-
-```bash
-ros2 launch kanga_sim core_simulation.launch.py
-```
-
-Then `./scripts/nexus_up.bash` and open <http://localhost:8001/rover>.
+On the host, run `./scripts/nexus_up.bash` and open
+<http://localhost:8001/launch>. Start **Core Simulation** and wait for
+**RUNNING**, then open **Rover**. Use **Launch** to restart or stop the
+simulation. After a stop, the final runtime remains visible and drive
+ownership clears. For a parity check, open System Startup on the legacy
+station and confirm that it shows the same process state.
 
 Verified against Gazebo: forward, reverse, yaw, neutral, and 45% versus 90%
 scaling on `/core/cmd_vel`; wheel joints followed the sign and settled after a

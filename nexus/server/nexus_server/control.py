@@ -62,6 +62,19 @@ class ControlHub:
         if self._holder is websocket:
             self._holder = None
 
+    async def clear_drive_ownership(self) -> None:
+        """Require a fresh control claim after the managed drive stack stops."""
+        async with self._lock:
+            holder = self._holder
+            self._holder = None
+            self._armed = None
+            self._arm_generation += 1
+            self._transfer_socket = None
+            self._transfer_id += 1
+            self._motion.zero_if_active()
+            if holder is not None:
+                await self._send(holder)
+
     async def handle(self, websocket: object, message: dict) -> None:
         if self._loop is None:
             self._loop = asyncio.get_running_loop()

@@ -11,12 +11,19 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
+from basestation.server.commissioning_api import create_commissioning_router
+from basestation.server.commissioning_catalog import build_commissioning_catalog
+from basestation.server.commissioning_config import CommissioningConfigStore
+from basestation.server.commissioning_jobs import CommissioningManager
+
+from nexus_server.commissioning import CommissioningRuntime
 from nexus_server.control import ControlHub
 from nexus_server.drive_motion import MotionPublisher
 from nexus_server.drivestop import DrivestopStore
 from nexus_server.drivestop_ros import configure_drivestop
 from nexus_server.health import build_health
 from nexus_server.launch_api import RosLaunchAgent, create_launch_router
+from nexus_server.logs import LogBuffer, UvicornLogHandler, attach_rosout, create_logs_router
 from nexus_server.pin import verify_configured_pin
 from nexus_server.ros_runtime import RosRuntime
 from nexus_server.session import COOKIE_NAME, scope_has_session, session_cookie_ok, sign_session
@@ -39,6 +46,7 @@ def create_app(
     session_secret: Optional[str] = None,
     pin_verifier=None,
     whs: Optional[object] = None,
+    commissioning_root: Optional[Path] = None,
 ) -> FastAPI:
     selected = runtime if runtime is not None else RosRuntime()
     store = drivestop if drivestop is not None else DrivestopStore()
@@ -47,6 +55,8 @@ def create_app(
     selected.add_configurator(lambda node: configure_drivestop(node, store))
     launch_agent = RosLaunchAgent(selected)
     selected.add_configurator(launch_agent.attach)
+    ros_logs, http_logs = LogBuffer(4000), LogBuffer(2000)
+    selected.add_configurator(lambda node: attach_rosout(node, ros_logs))
     pin_required = (
         require_pin
         if require_pin is not None
@@ -60,23 +70,36 @@ def create_app(
         selected.add_configurator(stop_client.attach)
         selected.add_configurator(motion.attach)
     control = ControlHub(store, stop_client, motion=motion)
+    commissioning_runtime = CommissioningRuntime(control, stop_client, store)
+    workspace_root = commissioning_root or Path(
+        os.environ.get("NEXUS_WORKSPACE_ROOT", str(Path(__file__).resolve().parents[3]))
+    )
+    catalog = build_commissioning_catalog(workspace_root)
+    commissioning = CommissioningManager(catalog, CommissioningConfigStore(catalog), commissioning_runtime)
     if static_dir is None and os.environ.get("NEXUS_STATIC_DIR"):
         static_dir = Path(os.environ["NEXUS_STATIC_DIR"])
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        selected.start()
-        store.set_ros_available(selected.status().initialized)
-        cadence = asyncio.create_task(hub.run())
+        commissioning_runtime.loop = asyncio.get_running_loop()
+        handler = UvicornLogHandler(http_logs)
+        handler.attach()
         try:
-            yield
-        finally:
-            cadence.cancel()
+            selected.start()
+            store.set_ros_available(selected.status().initialized)
+            cadence = asyncio.create_task(hub.run())
             try:
-                await cadence
-            except asyncio.CancelledError:
-                pass
-            selected.stop()
+                yield
+            finally:
+                cadence.cancel()
+                try:
+                    await cadence
+                except asyncio.CancelledError:
+                    pass
+                selected.stop()
+        finally:
+            handler.detach()
+            commissioning_runtime.loop = None
 
     app = FastAPI(title="NEXUS", lifespan=lifespan)
     app.state.runtime = selected
@@ -93,6 +116,16 @@ def create_app(
 
     app.include_router(create_launch_router(
         launch_agent, require_launch_session, control.clear_drive_ownership,
+    ))
+    app.include_router(create_logs_router(ros_logs, http_logs, _authed, lambda: selected.status().initialized))
+
+    def require_commissioning_session(request: Request) -> None:
+        if not _authed(request.scope):
+            raise HTTPException(401, "PIN authentication is required for commissioning")
+
+    app.include_router(create_commissioning_router(
+        commissioning, require_commissioning_session,
+        require_current_confirmation=True, allow_calibration_skip=False,
     ))
 
     @app.get("/health")

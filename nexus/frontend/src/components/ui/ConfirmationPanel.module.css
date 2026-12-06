@@ -18,3 +18,6 @@
 .overlay::backdrop { background: rgb(0 0 0 / .68); }
 .overlay .confirm { margin: 0; padding: 1.25rem; }
 .overlay .prompt { font-size: 1rem; }
+.description, .error { margin: 0 0 1rem; font-size: .85rem; line-height: 1.5; }
+.description { color: var(--text-secondary); }
+.error { color: #ffaba5; }

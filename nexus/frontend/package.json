@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo:commissioning": "cd ../.. && PYTHONPATH=.:nexus/server python3 -m dev.commissioning_demo",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",

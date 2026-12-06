@@ -35,6 +35,8 @@ class ControlHub:
         self._transfer_id = 0
         self._transfer_socket: Optional[object] = None
         self._lock = asyncio.Lock()
+        self._commissioning_gate = asyncio.Lock()
+        self._commissioning = False
         self._holder: Optional[object] = None
         self._armed: Optional[object] = None
         self._arm_generation = 0
@@ -83,21 +85,34 @@ class ControlHub:
             await self._drive(websocket, message)
         elif kind == "assert":
             await self._assert_stop(websocket)
-        elif kind == "release":
-            await self._release(websocket)
         elif kind == "take":
             await self._take(websocket)
-        elif kind == "arm":
-            await self._arm(websocket)
         elif kind == "disarm":
             await self._disarm(websocket)
-        elif kind == "mode":
-            await self._set_mode(websocket, bool(message.get("enable")))
-        elif kind == "clear_errors":
-            await self._clear_errors(websocket)
+        elif kind in {"release", "arm", "mode", "clear_errors"}:
+            async with self._commissioning_gate:
+                if self._commissioning:
+                    await self._send(websocket, error="Commissioning has control of the drivetrain")
+                elif kind == "release":
+                    await self._release(websocket)
+                elif kind == "arm":
+                    await self._arm(websocket)
+                elif kind == "mode":
+                    await self._set_mode(websocket, bool(message.get("enable")))
+                else:
+                    await self._clear_errors(websocket)
+
+    async def set_commissioning(self, active: bool) -> None:
+        async with self._commissioning_gate:
+            self._commissioning = active
+            if active:
+                await self.clear_drive_ownership()
 
     async def _take(self, websocket: object) -> None:
         async with self._lock:
+            if self._commissioning:
+                await self._send(websocket, error="Commissioning has control of the drivetrain")
+                return
             if self._holder is websocket:
                 await self._send(websocket)
                 return
@@ -119,7 +134,7 @@ class ControlHub:
             await self._send(previous, notice=TAKEN)
             generation = self._store.read().drivestop_generation
         ok, detail = await self._whs.set_drivestop(True)
-        confirmed = await self._wait_until_stopped(generation) if ok else False
+        confirmed = await self.wait_until_stopped(generation) if ok else False
         async with self._lock:
             if self._transfer_id != token:
                 return
@@ -232,7 +247,8 @@ class ControlHub:
             return
         observed = self._store.read()
         allowed = (
-            websocket is self._holder
+            not self._commissioning
+            and websocket is self._holder
             and websocket is self._armed
             and observed.whs_available
             and observed.drivestop is False
@@ -265,7 +281,7 @@ class ControlHub:
             if holder is not None:
                 await self._send(holder)
 
-    async def _wait_until_stopped(self, generation: int) -> bool:
+    async def wait_until_stopped(self, generation: int) -> bool:
         deadline = time.monotonic() + self._confirm_timeout
         while time.monotonic() < deadline:
             observed = self._store.read()

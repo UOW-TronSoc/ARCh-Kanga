@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -46,6 +47,7 @@ class CalibrationRequest(BaseModel):
 
 def require_commissioning_access(request: Request) -> None:
     """Require the existing PIN session whenever a PIN has been configured."""
+
     if is_pin_configured() and request.session.get("pin_verified") is not True:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -76,12 +78,22 @@ def raise_commissioning_http(exc: CommissioningError) -> None:
     raise HTTPException(status_code=status_code, detail=str(exc)) from exc
 
 
-def create_commissioning_router(manager: CommissioningManager) -> APIRouter:
+class ConfirmBody(BaseModel):
+    updated_at: str
+
+
+def create_commissioning_router(
+    manager: CommissioningManager,
+    require_session: Callable = require_commissioning_access,
+    *,
+    require_current_confirmation: bool = False,
+    allow_calibration_skip: bool = True,
+) -> APIRouter:
     """Create routes around an injected manager for production and tests."""
     router = APIRouter(
         prefix="/api/commissioning",
         tags=["commissioning"],
-        dependencies=[Depends(require_commissioning_access)],
+        dependencies=[Depends(require_session)],
     )
 
     @router.get("/catalog")
@@ -144,6 +156,10 @@ def create_commissioning_router(manager: CommissioningManager) -> APIRouter:
         except CommissioningError as exc:
             raise_commissioning_http(exc)
 
+    @router.get("/jobs/active")
+    def get_active_job() -> dict | None:
+        return manager.active_job()
+
     @router.get("/jobs/{job_id}")
     def get_job(job_id: str) -> dict:
         try:
@@ -152,10 +168,12 @@ def create_commissioning_router(manager: CommissioningManager) -> APIRouter:
             raise_commissioning_http(exc)
 
     @router.post("/jobs/{job_id}/confirm")
-    def confirm_job(job_id: str) -> dict:
+    def confirm_job(job_id: str, body: ConfirmBody | None = None) -> dict:
         """Confirm only the currently waiting motor is free to spin."""
         try:
-            return manager.confirm_job(job_id)
+            if require_current_confirmation and body is None:
+                raise CommissioningValidationError("confirmation must include the current job revision")
+            return manager.confirm_job(job_id, expected_update=body.updated_at if body else None)
         except CommissioningError as exc:
             raise_commissioning_http(exc)
 
@@ -176,7 +194,7 @@ def create_commissioning_router(manager: CommissioningManager) -> APIRouter:
     @router.post("/jobs/{job_id}/skip")
     def skip_job_item(job_id: str) -> dict:
         try:
-            return manager.skip_job_item(job_id)
+            return manager.skip_job_item(job_id, allow_calibration=allow_calibration_skip)
         except CommissioningError as exc:
             raise_commissioning_http(exc)
 

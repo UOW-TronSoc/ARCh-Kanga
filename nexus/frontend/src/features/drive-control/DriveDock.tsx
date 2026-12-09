@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Gamepad2, Keyboard, LockKeyhole, ShieldAlert, Unplug } from 'lucide-react';
+import { ChevronDown, Gamepad2, Keyboard, LockKeyhole, ShieldAlert, Unplug } from 'lucide-react';
 import { useAppDataService, useAppSnapshot } from '../../app/appDataContext';
 import { useDriveControls, useSafetyControls } from '../../hooks';
 import { useOperatorInput } from '../operator-input/useOperatorInput';
@@ -7,12 +7,17 @@ import { mappingDisplayLabel } from '../operator-input/gamepad';
 import { canReleaseDrivestop, drivestopPresentation } from './drivestopPresentation';
 import styles from './DriveDock.module.css';
 
+const NORMAL_MAX = 100;
+// 100% of the normal scale sits at 40% of the overdrive track.
+const OVERDRIVE_MAX = NORMAL_MAX / 0.4;
+
 export function DriveControlPanel() {
   const drive = useDriveControls();
   const safety = useSafetyControls();
   const service = useAppDataService();
   const control = useAppSnapshot().control;
   const { gamepad } = useOperatorInput();
+  const [overdrive, setOverdrive] = useState(false);
   const [confirmingRelease, setConfirmingRelease] = useState(false);
   const [confirmingTake, setConfirmingTake] = useState(false);
   const criticalFault = safety.faults.some((fault) => fault.severity === 'critical');
@@ -28,11 +33,12 @@ export function DriveControlPanel() {
   }, [control]);
 
   return (
-    <section className={`${styles.card} ${control?.role === 'holder' ? styles.holding : ''}`} aria-label="Drive command controls">
-      <header>
+    <details className={`${styles.card} ${control?.role === 'holder' ? styles.holding : ''}`} open>
+      <summary aria-label="Drive command controls">
         <div><ShieldAlert size={16} /><span><b>Drive</b><small>Operator control</small></span></div>
         <span className={styles.link}><i className={safety.whsOnline ? styles.online : styles.danger} />WHS {safety.whsOnline ? 'online' : 'offline'}</span>
-      </header>
+        <ChevronDown size={16} />
+      </summary>
 
       <div className={styles.actions}>
         <button className={drive.inputArmed ? styles.enabled : styles.muted} disabled={!drive.inputArmed && (!holder || inputBlocked || !feedbackReady)} onClick={drive.toggleInputArm}>
@@ -40,8 +46,11 @@ export function DriveControlPanel() {
         </button>
 
         <div className={styles.speed}>
-          <label htmlFor="speed-limit"><span>Speed max</span><b>{drive.speedLimitPercent}%</b></label>
-          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max="100" value={drive.speedLimitPercent} onChange={(event) => drive.setSpeedLimit(Number(event.target.value))} />
+          <label htmlFor="speed-limit">Max Speed</label>
+          <b className={styles.speedValue}>{drive.speedLimitPercent}%</b>
+          <span className={styles.overdriveLabel}>Overdrive</span>
+          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={overdrive ? OVERDRIVE_MAX : NORMAL_MAX} step="10" value={Math.min(drive.speedLimitPercent, overdrive ? OVERDRIVE_MAX : NORMAL_MAX)} onChange={(event) => drive.setSpeedLimit(Number(event.target.value))} />
+          <input className={styles.overdriveCheck} type="checkbox" aria-label="Overdrive" checked={overdrive} onChange={(event) => setOverdrive(event.target.checked)} />
         </div>
 
         <button className={stopState === 'Asserted' ? styles.dangerButton : styles.safe} disabled={stopState === 'Asserted' && !releaseAllowed} onClick={() => {
@@ -103,6 +112,6 @@ export function DriveControlPanel() {
         </div>
       </div>
 
-    </section>
+    </details>
   );
 }

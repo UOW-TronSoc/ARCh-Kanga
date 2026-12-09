@@ -70,7 +70,7 @@ describe('Kanga operator shell', () => {
     expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
     expect(screen.getByText('Rover')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Main view: Rover model' })).toBeVisible();
-    expect(screen.getByRole('slider', { name: 'Speed limit' })).toHaveValue('42');
+    expect(screen.getByRole('slider', { name: 'Speed limit' })).toHaveValue('60');
   });
 
   it('hides the drive panel outside Rover while keeping drivestop shortcuts global', async () => {

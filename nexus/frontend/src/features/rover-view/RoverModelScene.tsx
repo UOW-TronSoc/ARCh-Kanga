@@ -5,6 +5,7 @@ import { Box3, Raycaster, Vector2, Vector3, type Object3D } from 'three';
 import styles from './RoverModelScene.module.css';
 
 const MODEL_URL = '/assets/models/kanga-assembly.glb';
+const DRACO_DECODER = '/draco/';
 const VIEW_DIRECTION = new Vector3(1, 0.75, 1.35).normalize();
 
 interface ModelExtent { size: number; height: number; object: Object3D }
@@ -13,7 +14,7 @@ const { ACTION } = CameraControlsImpl;
 const MOUSE_BUTTONS = { left: ACTION.TRUCK, middle: ACTION.TRUCK, right: ACTION.ROTATE, wheel: ACTION.DOLLY } as const;
 
 function RoverModel({ onReady }: { onReady: (extent: ModelExtent) => void }) {
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useGLTF(MODEL_URL, DRACO_DECODER);
   const { model, extent } = useMemo(() => {
     const model = scene.clone(true);
     const box = new Box3().setFromObject(model);
@@ -129,7 +130,7 @@ export function RoverModelScene({ sceneKey, resetToken, interactive, onError }: 
           frameloop="demand"
           camera={{ position: [4, 3, 6], fov: 38 }}
           dpr={[1, 1.25]}
-          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          gl={{ antialias: true, alpha: true, failIfMajorPerformanceCaveat: false }}
           onContextMenu={(event) => event.preventDefault()}
         >
           <ambientLight intensity={0.35} />
@@ -174,4 +175,4 @@ export function RoverModelScene({ sceneKey, resetToken, interactive, onError }: 
   );
 }
 
-useGLTF.preload(MODEL_URL);
+useGLTF.preload(MODEL_URL, DRACO_DECODER);

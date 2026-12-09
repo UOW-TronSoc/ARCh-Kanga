@@ -23,7 +23,7 @@ export const initialAppSnapshot: AppSnapshot = {
     backendMode: 'mock', phase: 'connected', latencyMs: 18, lastUpdate: 'just now', stale: false,
   },
   safety: { drivestop: true, whsOnline: true, closedLoop: false, faults: [] },
-  drive: { speedLimitPercent: 42, inputArmed: false },
+  drive: { speedLimitPercent: 60, inputArmed: false },
   rover: {
     sequence: 1842,
     serverTimestamp: '2026-11-17T10:24:51+11:00',

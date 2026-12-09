@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Camera, Cpu, Map, Menu, Orbit, Rocket } from 'lucide-react';
+import { Camera, Cpu, Map, Menu, Orbit, Rocket, Wifi, WifiLow, WifiOff } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import { useAppDataService, useAppSnapshot } from '../../app/appDataContext';
-import { useSafetyState } from '../../hooks';
+import { useConnectionState, useRoverSnapshot, useSafetyState } from '../../hooks';
 import { DriveControlPanel } from '../../features/drive-control/DriveDock';
 import { ControlFocusProvider } from '../../features/operator-input/ControlFocusProvider';
 import { OperatorInputCoordinator } from '../../features/operator-input/OperatorInputCoordinator';
@@ -10,6 +10,22 @@ import { RoverPage } from '../../pages/RoverPage/RoverPage';
 import styles from './OperatorShell.module.css';
 
 const ROVER_PATH = '/rover';
+
+function BatteryMark({ percentage }: { percentage: number | null }) {
+  const known = percentage != null && Number.isFinite(percentage);
+  const value = known ? Math.max(0, Math.min(100, percentage)) : 0;
+  const tone = !known ? styles.batteryUnknown : value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : styles.batteryOk;
+  return (
+    <span className={`${styles.battery} ${tone}`} title="Battery" role="img" aria-label={known ? `Battery ${Math.round(value)} percent` : 'Battery unknown'}>
+      <svg viewBox="0 0 48 22" aria-hidden="true">
+        <rect className={styles.batteryFill} x="2.2" y="2.2" width={Math.max(0, 37.6 * value / 100)} height="17.6" rx="1.4" />
+        <rect x="1" y="1" width="40" height="20" rx="3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M43 7.2h2.2a1.4 1.4 0 0 1 1.4 1.4v4.8a1.4 1.4 0 0 1-1.4 1.4H43" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+      <span>{known ? Math.round(value) : '—'}</span>
+    </span>
+  );
+}
 
 const navItems = [
   { to: ROVER_PATH, label: 'Rover', icon: Orbit },
@@ -21,6 +37,8 @@ const navItems = [
 
 export function OperatorShell() {
   const safety = useSafetyState();
+  const battery = useRoverSnapshot().battery.percentage;
+  const connection = useConnectionState();
   const service = useAppDataService();
   const holdingControl = useAppSnapshot().control?.role === 'holder';
   const onRover = useMatch(ROVER_PATH) !== null;
@@ -51,7 +69,21 @@ export function OperatorShell() {
                 <span><strong>KANGA</strong><small>BASESTATION</small></span>
               </div>
             </div>
-            <div className={styles.team}>UOW <b>TRONSOC</b></div>
+            <div className={styles.trailing}>
+              <div className={styles.status} aria-label="Rover status">
+                <BatteryMark percentage={battery} />
+                <span
+                  className={`${styles.link} ${connection.phase === 'connected' ? styles.linkStrong : connection.phase === 'disconnected' ? styles.linkWeak : styles.linkFair}`}
+                  title="Connection strength"
+                  role="img"
+                  aria-label={connection.phase === 'connected' ? 'Strong link' : connection.phase === 'disconnected' ? 'No link' : 'Weak link'}
+                >
+                  {connection.phase === 'connected' ? <Wifi size={18} strokeWidth={1.8} /> : connection.phase === 'disconnected' ? <WifiOff size={18} strokeWidth={1.8} /> : <WifiLow size={18} strokeWidth={1.8} />}
+                </span>
+                <span className={styles.ping} title="Ping">{connection.latencyMs == null ? '—' : `${Math.round(connection.latencyMs)}ms`}</span>
+              </div>
+              <div className={styles.team}>UOW <b>TRONSOC</b></div>
+            </div>
           </header>
 
           {navOpen && <button type="button" className={styles.backdrop} aria-label="Hide navigation" onClick={() => setNavOpen(false)} />}

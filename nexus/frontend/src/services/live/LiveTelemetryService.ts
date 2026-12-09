@@ -156,7 +156,7 @@ export class LiveTelemetryService implements AppDataService {
     };
   }
   setSpeedLimit = (percent: number) => {
-    const speedLimitPercent = Math.max(0, Math.min(100, percent));
+    const speedLimitPercent = Math.max(0, Math.min(250, percent));
     this.snapshot = { ...this.snapshot, drive: { ...this.snapshot.drive, speedLimitPercent } };
     this.emit();
   };

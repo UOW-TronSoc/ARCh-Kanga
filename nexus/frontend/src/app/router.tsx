@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, createBrowserRouter, useLocation } from 'react-router-dom';
 import { OperatorShell } from '../layouts/OperatorShell/OperatorShell';
+import { CameraStationPage } from '../pages/CameraStationPage/CameraStationPage';
 import { LaunchPage } from '../pages/LaunchPage/LaunchPage';
 import { LoginPage } from '../pages/LoginPage/LoginPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage/PlaceholderPage';
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
       { path: '/rover', element: null },
       { path: '/launch', element: <LaunchPage /> },
       { path: '/cameras', element: <PlaceholderPage /> },
+      { path: '/cameras/station', element: <CameraStationPage /> },
       { path: '/mapping', element: <PlaceholderPage /> },
       { path: '/systems', element: <PlaceholderPage /> },
     ],

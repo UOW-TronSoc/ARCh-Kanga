@@ -7,4 +7,6 @@ export interface CameraDescriptor {
   label: string;
   health: CameraHealth;
   capabilities: readonly PanelCapability[];
+  /** MediaMTX path for this camera's WebRTC (WHEP) feed. */
+  whepPath?: string;
 }

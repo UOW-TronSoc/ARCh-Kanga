@@ -24,6 +24,7 @@ export function PlaceholderPage() {
         <div className={styles.rule} />
         <span className={styles.description}>{page.description}</span>
         <div className={styles.items}>{page.items.map((item, index) => <span key={item}><b>0{index + 1}</b>{item}</span>)}</div>
+        {pathname === '/cameras' && <Link className={styles.station} to="/cameras/station">Camera station</Link>}
         <Link to="/rover">Return to rover <ArrowRight size={15} /></Link>
       </Panel>
     </div>

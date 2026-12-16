@@ -8,6 +8,10 @@ compile_commands.json
 **/__pycache__/
 *.pyc
 
+# OpenIPC credentials and the generated MediaMTX config.
+nexus/mediamtx/camera.env
+nexus/mediamtx/mediamtx.runtime.yml
+
 # Vendor checkouts are imported from kanga_vendor.repos; keep the pin + README.
 /src/vendor/*
 !/src/vendor/README.md

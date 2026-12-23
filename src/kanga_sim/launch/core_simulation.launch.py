@@ -135,14 +135,20 @@ def _launch_setup(context):
     )
     drivetrain_profile = selected["drivetrain_profile"]
     surface_preset = LaunchConfiguration("surface_preset").perform(context)
-    model = xacro.process_file(
+    # Fortress needs STL meshes. RViz should see the same coloured visuals
+    # as the standalone viewer through robot_state_publisher.
+    simulation_model = xacro.process_file(
         str(sim_share / "urdf" / selected["simulation_urdf"]),
         mappings={
             "drivetrain_profile": drivetrain_profile,
             "surface_preset": surface_preset,
         },
     ).toxml()
-    robot_description = ParameterValue(model, value_type=str)
+    visual_model = xacro.process_file(
+        str(description_share / "urdf" / selected["urdf"]),
+        mappings={"drivetrain_profile": drivetrain_profile},
+    ).toxml()
+    robot_description = ParameterValue(visual_model, value_type=str)
 
     gz_arguments = ["-v", "3"]
     if not _as_bool(context, "paused"):
@@ -208,11 +214,12 @@ def _launch_setup(context):
         package="ros_gz_sim",
         executable="create",
         name="spawn_kanga_core",
+        parameters=[{"simulation_model": ParameterValue(simulation_model, value_type=str)}],
         arguments=[
             "-name",
             "kanga_core",
-            "-topic",
-            "/robot_description",
+            "-param",
+            "simulation_model",
             "-x",
             LaunchConfiguration("spawn_x"),
             "-y",

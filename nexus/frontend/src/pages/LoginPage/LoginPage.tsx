@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import backdrop from '../../components/ui/OperatorBackdrop.module.css';
 import styles from './LoginPage.module.css';
 
 export function safeNextPath(value: string | null): string {
@@ -36,8 +37,8 @@ export function LoginPage({ mode = import.meta.env.VITE_NEXUS_DATA_SOURCE }: { m
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.grid} />
+    <main className={`${styles.page} ${backdrop.background}`}>
+      <div className={backdrop.grid} />
       <section className={styles.card}>
         <span className={styles.mark}><img src="https://framerusercontent.com/images/E6L6SZoGo2lOuwrHJT8fDQdAE.png?scale-down-to=512&amp;width=2160&amp;height=2160" alt="TronSoc" /></span>
         <p>KANGA BASESTATION</p><h1>Operator access</h1>

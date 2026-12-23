@@ -4,6 +4,7 @@ import { afterEach, vi } from 'vitest';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../app/providers';
 import { OperatorShell } from '../layouts/OperatorShell/OperatorShell';
+import { CommissioningPreview, SystemsPage } from '../pages/SystemsPage/SystemsPage';
 import { initialAppSnapshot } from '../fixtures';
 import { LiveTelemetryService, type TelemetrySocket } from '../services/live/LiveTelemetryService';
 import { MockAppDataService } from '../services/mock/MockAppDataService';
@@ -32,7 +33,9 @@ function renderShell(initialPath = '/rover', snapshot: AppSnapshot = initialAppS
               <Route path="/launch" element={<><h1>Launch manager</h1><Outlet /></>} />
               <Route path="/cameras" element={<h1>Cameras</h1>} />
               <Route path="/mapping" element={<h1>Mapping</h1>} />
-              <Route path="/systems" element={<h1>Systems</h1>} />
+              <Route path="/systems" element={<SystemsPage />}>
+                <Route path="commissioning" element={<CommissioningPreview />} />
+              </Route>
             </Route>
           </Routes>
         </MemoryRouter>
@@ -62,6 +65,34 @@ afterEach(() => {
 });
 
 describe('Kanga operator shell', () => {
+  it('reveals Systems tools before navigating to the selected tool', async () => {
+    const user = userEvent.setup();
+    renderShell('/launch');
+    await openNavigation();
+    const systems = screen.getByRole('button', { name: 'Systems' });
+    expect(systems).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('group', { name: 'Systems tools' })).not.toBeInTheDocument();
+
+    await user.click(systems);
+    expect(screen.getByRole('heading', { name: 'Launch manager' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('href', '/systems/logs');
+    expect(screen.getByRole('link', { name: 'Commissioning' })).toHaveAttribute('href', '/systems/commissioning');
+    expect(screen.queryByRole('link', { name: 'Terminal' })).not.toBeInTheDocument();
+
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Logs' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(systems).toHaveFocus();
+    expect(systems).toHaveAttribute('aria-expanded', 'false');
+
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('link', { name: 'Commissioning' }));
+    const title = screen.getByRole('heading', { name: 'Commissioning' });
+    expect(title).toBeVisible();
+    expect(title.closest('header')).toContainElement(screen.getByRole('button', { name: 'Show navigation' }));
+    expect(screen.queryByRole('navigation', { name: 'Primary navigation' })).not.toBeInTheDocument();
+  });
+
   it('renders the drive panel only on Rover with safe startup defaults', () => {
     renderShell();
     expect(screen.getByText('Detected gamepad')).toBeVisible();

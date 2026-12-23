@@ -1,0 +1,182 @@
+import { useEffect, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
+import { Button } from '../../components/ui/Button';
+import { ConfirmationPanel } from '../../components/ui/ConfirmationPanel';
+import { Panel } from '../../components/ui/Panel';
+import { JobProgress } from './JobProgress';
+import { errorMessage, isActive, request, write, type ConfigDocument, type Job, type JobAction, type Operation, type Subsystem } from './commissioningApi';
+import { useCommissioningJob } from './useCommissioningJob';
+import styles from './CommissioningPage.module.css';
+
+const tabs = { motor: 'Individual motor', shared: 'Shared settings', limits: 'Drivetrain limits' };
+type Tab = keyof typeof tabs;
+
+export function CommissioningPage() {
+  const [catalog, setCatalog] = useState<Subsystem[]>([]);
+  const [systemId, setSystemId] = useState('core');
+  const [motorId, setMotorId] = useState('fl');
+  const [tab, setTab] = useState<Tab>('motor');
+  const [reload, setReload] = useState(0);
+  const [documents, setDocuments] = useState<Record<string, ConfigDocument>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const { job, setJob, connected, connectionError } = useCommissioningJob(busy);
+  const system = catalog.find(item => item.id === systemId);
+  const motor = system?.motors.find(item => item.id === motorId);
+  const scope = tab === 'motor' ? motorId : tab;
+  const path = tab === 'limits' ? `/soft-limits/${systemId}` : `/configs/${systemId}/${scope}`;
+  const doc = documents[path];
+  const content = drafts[path] ?? doc?.content ?? '';
+  const dirty = !!doc && content !== doc.content;
+  const unsaved = Object.keys(drafts).some(key => drafts[key] !== documents[key]?.content);
+  const active = isActive(job);
+  const locked = busy || active;
+  const blocker = useBlocker(unsaved || busy);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<{ subsystems: Subsystem[] }>('/catalog', { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setCatalog(data.subsystems); })
+      .catch(error => { if (!controller.signal.aborted) setLoadError(errorMessage(error)); });
+    return () => controller.abort();
+  }, [reload]);
+
+  useEffect(() => {
+    if (!system?.available) return;
+    const controller = new AbortController();
+    setLoadError('');
+    const paths = [`/soft-limits/${system.id}`, ...['shared', ...system.motors.map(m => m.id)]
+      .map(id => `/configs/${system.id}/${id}`)];
+    Promise.all(paths.map(async key => [key, await request<ConfigDocument>(key, { signal: controller.signal })] as const))
+      .then(entries => { if (!controller.signal.aborted) setDocuments(Object.fromEntries(entries)); })
+      .catch(error => { if (!controller.signal.aborted) setLoadError(errorMessage(error)); });
+    return () => controller.abort();
+  }, [system]);
+
+  useEffect(() => {
+    if (!unsaved && !busy) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved, busy]);
+
+  function clearFeedback() { setActionError(''); setNotice(''); }
+  function edit(value: string) {
+    clearFeedback();
+    setDrafts(previous => ({ ...previous, [path]: value }));
+  }
+  async function run(action: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    clearFeedback();
+    try { await action(); }
+    catch (error) { setActionError(errorMessage(error)); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  function saveFile() {
+    void run(async () => {
+      const saved = await write<ConfigDocument>(path, 'PUT', { revision: doc.revision, content });
+      setDocuments(previous => ({ ...previous, [path]: saved }));
+      setDrafts(previous => ({ ...previous, [path]: saved.content }));
+      setNotice('File saved.');
+    });
+  }
+  function start(operation: Operation, all: boolean) {
+    if (!system || !motor) return;
+    void run(async () => setJob(await write<Job>('/jobs', 'POST', {
+      subsystem: system.id, operation, motor_ids: all ? system.motors.map(m => m.id) : [motor.id],
+    })));
+  }
+  function update(action: JobAction) {
+    if (!job) return;
+    void run(async () => setJob(await write<Job>(`/jobs/${job.id}/${action}`, 'POST',
+      action === 'confirm' ? { updated_at: job.updated_at } : undefined)));
+  }
+  const actionsDisabled = locked || !connected || !doc || unsaved || !!loadError;
+  const filename = tab === 'limits' ? `${systemId}.yaml` :
+    tab === 'shared' ? 'shared_motor_config.py' : `wheel_${motorId}_motor_config.py`;
+
+  return <div className={styles.page}>
+    <div className={styles.selection}>
+      <label>Subsystem<select value={systemId} disabled={locked || !catalog.length}
+        onChange={e => { setSystemId(e.target.value); clearFeedback(); }}>
+        {catalog.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+      </select></label>
+      {system?.available && <label>Motor<select value={motorId} disabled={locked}
+        onChange={e => { setMotorId(e.target.value); clearFeedback(); }}>
+        {system.motors.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+      </select></label>}
+      <span>{system?.description}</span>
+    </div>
+    {loadError && <div role="alert" className={styles.error}>{loadError} <Button onClick={() => {
+      setLoadError(''); setReload(n => n + 1);
+    }}>Retry loading</Button></div>}
+    {!system && !loadError && <p role="status">Loading commissioning…</p>}
+    {connectionError && <p role="alert" className={styles.error}>{connectionError} · Reconnecting…</p>}
+    {system && !system.available && <p>{system.label} commissioning is unavailable.</p>}
+    {system?.available && <div className={styles.columns}>
+      <Panel title="Configuration" action={<span className={styles.meta}>{!doc ? (loadError ? 'Unavailable' : 'Loading') : dirty ? 'Unsaved' : 'Saved'}</span>}>
+        <div className={styles.body}>
+          <div className={styles.tabs} role="group" aria-label="Configuration scope">
+            {(Object.keys(tabs) as Tab[]).map(id => <button key={id} aria-pressed={id === tab}
+              disabled={busy} onClick={() => { setTab(id); clearFeedback(); }}>{tabs[id]}</button>)}
+          </div>
+          <label className={styles.file}>{filename}
+            <textarea aria-label={tabs[tab] + ' configuration'} value={content} disabled={!doc || locked}
+              onChange={e => edit(e.target.value)} spellCheck={false} autoCapitalize="off" />
+          </label>
+          {tab === 'limits' && <div>
+            <p>Profile {system.drivetrain_profile} sets the hard limits.</p>
+            {doc?.hard_maxima && <p>Velocity ≤ {doc.hard_maxima.motor_velocity_limit_tps} turns/s · Acceleration ≤ {doc.hard_maxima.motor_acceleration_limit_tps_s} turns/s²</p>}
+            <p>Relaunch Core to apply saved limits to runtime controllers.</p>
+          </div>}
+          <div className={styles.actions}>
+            <Button disabled={!doc || locked} onClick={() => { edit(doc.default_content); setNotice('Defaults staged. Save file to apply.'); }}>Restore defaults</Button>
+            <Button disabled={!dirty || locked} onClick={() => edit(doc.content)}>Reset</Button>
+            <Button variant="primary" disabled={!dirty || locked} onClick={saveFile}>Save file</Button>
+          </div>
+          {notice && <p role="status">{notice}</p>}
+          {actionError && !active && <div className={styles.error} role="alert">{actionError}
+            {dirty && <Button disabled={busy} onClick={() => {
+              if (!window.confirm('Discard this draft and reload the saved file?')) return;
+              void run(async () => {
+                const saved = await request<ConfigDocument>(path);
+                setDocuments(prev => ({ ...prev, [path]: saved }));
+                setDrafts(prev => ({ ...prev, [path]: saved.content }));
+              });
+            }}>Reload file</Button>}
+          </div>}
+        </div>
+      </Panel>
+      <div className={styles.side}>
+        <Panel title="Motor operations" action={<code>{system.can_interface}</code>}>
+          <div className={styles.body}>
+            <h3>{motor?.label}</h3>
+            <p>/{motor?.namespace} · Node {motor?.node_id}<br/>{system.drivetrain_profile}</p>
+            <div className={styles.actions}>
+              <Button disabled={actionsDisabled} onClick={() => start('save', false)}>Save motor</Button>
+              <Button disabled={actionsDisabled} onClick={() => start('calibrate', false)}>Calibrate motor</Button>
+            </div>
+            <hr/><h3>All {system.motors.length} motors</h3>
+            <div className={styles.actions}>
+              <Button disabled={actionsDisabled} onClick={() => start('save', true)}>Save all</Button>
+              <Button disabled={actionsDisabled} onClick={() => start('calibrate', true)}>Calibrate all</Button>
+            </div>
+            <p>{unsaved ? 'Save or reset each edited file before operating motors.' :
+              'Assert drivestop before starting. Each motor operation releases it for that attempt, then reasserts it.'}</p>
+          </div>
+        </Panel>
+        {job && <JobProgress job={job} busy={busy} error={active ? actionError || connectionError : ''} onAction={update}/>}
+      </div>
+    </div>}
+    {!system?.available && job && <JobProgress job={job} busy={busy} error={actionError || connectionError} onAction={update}/>}
+    {blocker.state === 'blocked' && <ConfirmationPanel title="Leave commissioning?"
+      description={busy ? 'A request is still in progress.' : 'Leaving discards unsaved file edits.'}
+      label="Leave page" onCancel={blocker.reset} onConfirm={blocker.proceed}/>}
+  </div>;
+}

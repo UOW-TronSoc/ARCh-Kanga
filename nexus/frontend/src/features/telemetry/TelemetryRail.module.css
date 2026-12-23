@@ -18,7 +18,7 @@
 .fault span { display: flex; flex-direction: column; gap: .2rem; }
 .fault strong { font-size: .7rem; }
 .fault small { color: var(--text-secondary); font-size: .6rem; line-height: 1.35; }
-.section { flex: 0 0 auto; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: rgb(17 19 22 / .94); backdrop-filter: blur(16px); }
+.section { flex: 0 0 auto; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-telemetry); backdrop-filter: blur(16px); }
 .section summary { min-height: 2.55rem; padding: 0 .9rem; display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); cursor: pointer; list-style: none; font-size: .62rem; letter-spacing: .1em; }
 .section summary > span { display: flex; align-items: center; gap: .5rem; }
 .section summary::-webkit-details-marker { display: none; }

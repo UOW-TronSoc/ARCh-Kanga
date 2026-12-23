@@ -16,11 +16,14 @@ services:
     working_dir: /opt/nexus
     volumes:
       - ..:/workspace:ro
+      - ../src/kanga_core/kanga_core_drive/config/motors:/workspace/src/kanga_core/kanga_core_drive/config/motors
+      - ../src/kanga_core/kanga_core_description/config/motor_limits:/workspace/src/kanga_core/kanga_core_description/config/motor_limits
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
       RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
       FASTRTPS_DEFAULT_PROFILES_FILE: /workspace/basestation/fastdds_profile.xml
       NEXUS_STATIC_DIR: /opt/nexus/static
+      NEXUS_WORKSPACE_ROOT: /workspace
       NEXUS_REQUIRE_PIN: ${NEXUS_REQUIRE_PIN:-1}
       NEXUS_SESSION_SECRET: ${NEXUS_SESSION_SECRET:-nexus-dev-session}
     command:

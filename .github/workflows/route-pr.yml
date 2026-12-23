@@ -1,0 +1,29 @@
+name: Route new pull requests
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    steps:
+      # Only access PR metadata. Never check out or execute the head branch.
+      - name: Select the base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          ORIGINAL_BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pulls/$NUMBER"
+          pr=$(gh api "$endpoint")
+          target=develop
+          if jq -e --arg repo "$GITHUB_REPOSITORY" '.head.repo.full_name == $repo and .head.ref == "develop"' <<< "$pr" >/dev/null; then
+            target=nexus
+          fi
+          if [[ "$ORIGINAL_BASE" != "$target" ]] && jq -e --arg base "$ORIGINAL_BASE" '.state == "open" and .base.ref == $base' <<< "$pr" >/dev/null; then
+            gh api "$endpoint" --method PATCH -f base="$target" --jq .base.ref
+          fi

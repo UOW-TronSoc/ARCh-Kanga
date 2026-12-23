@@ -145,6 +145,8 @@ feat/* -> develop -> nexus
 
 `nexus` is the default branch. **`main` is deprecated** and retained for historical reference.
 
+New PRs are automatically retargeted after opening. Only this repository’s `develop` targets `nexus`. All other branches target `develop`.
+
 - Develop changes on focused feature branches.
 - Merge feature branches into `develop` through pull requests.
 - Promote tested milestones from `develop` to `nexus` through reviewed pull

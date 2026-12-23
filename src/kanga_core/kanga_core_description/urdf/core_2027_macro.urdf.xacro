@@ -1,0 +1,465 @@
+<?xml version="1.0" ?>
+<robot name="core_2027_macro" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Reusable 2027 rover-core model with suspension.
+       Params:
+       - prefix: optional name prefix to avoid link/joint collisions
+       - drivetrain_profile: compatible physical drivetrain profile
+       - wheel_joint_effort_limit_nm: high simulation effort ceiling
+       - wheel_joint_velocity_limit_rad_s: profile-derived wheel speed limit
+       - passive_joint_*: finite simulation limits; they do not command hardware -->
+  <xacro:macro
+    name="core_2027"
+    params="wheel_joint_effort_limit_nm wheel_joint_velocity_limit_rad_s mesh_format:=glb prefix:='' drivetrain_profile:='drivetrain_2027' wheel_joint_damping_nm_s_rad:=0.0 passive_joint_effort_limit_nm:=500.0 passive_joint_velocity_limit_rad_s:=2.0 passive_joint_damping_nm_s_rad:=0.0"
+  >
+    <xacro:unless value="${drivetrain_profile == 'drivetrain_2027'}">
+      <xacro:property
+        name="unsupported_drivetrain_profile"
+        value="${xacro.fatal('core_2027 requires drivetrain_2027; got', drivetrain_profile)}"
+        lazy_eval="false"
+      />
+    </xacro:unless>
+    <!-- Optimised Kanga visualiser meshes. Fortress uses equivalent STL files. -->
+    <xacro:macro name="part_2027" params="file xyz rpy rgba">
+      <visual>
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <geometry>
+          <mesh filename="package://kanga_core_description/meshes/core_2027/${file}.${mesh_format}"/>
+        </geometry>
+        <material name="${prefix}${file}"><color rgba="${rgba}"/></material>
+      </visual>
+    </xacro:macro>
+
+    <!-- Ground frame below the midpoint of the two axles. -->
+    <link name="${prefix}base_link"/>
+    <joint name="${prefix}base_link_to_kanga_core" type="fixed">
+      <origin xyz="0.0514255 0 0.2988" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}kanga_core"/>
+    </joint>
+
+    <link name="${prefix}top_payload_mount"/>
+    <joint name="${prefix}top_payload_mount_frame" type="fixed">
+      <origin xyz="0.2315 -0.1475 0.1212" rpy="0 0 0"/>
+      <parent link="${prefix}kanga_core"/>
+      <child link="${prefix}top_payload_mount"/>
+    </joint>
+
+    <link name="${prefix}front_payload_mount"/>
+    <joint name="${prefix}front_payload_mount_frame" type="fixed">
+      <origin xyz="0.2315 0 0.0612" rpy="0 0 0"/>
+      <parent link="${prefix}kanga_core"/>
+      <child link="${prefix}front_payload_mount"/>
+    </joint>
+
+    <link name="${prefix}kanga_core">
+      <inertial>
+        <mass value="8" />
+        <origin xyz="-0.109117 -5.59562e-09 0.0693966" rpy="0 0 0" />
+        <inertia ixx="0.1827648682" ixy="8.921449657e-09" ixz="0.004955788975" iyy="0.2467464004" iyz="-1.475470867e-09" izz="0.3952656443" />
+      </inertial>
+      <xacro:part_2027 file="_20x20mm_T_Extrusion_2" xyz="0 -0.1695 0.0112" rpy="3.141592654 1.570792654 -3.141592654" rgba="0.917647 0.917647 0.917647 1"/>
+      <xacro:part_2027 file="Suspension_Mount_Left" xyz="0 0.1635 0.0612" rpy="0 0 0" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="_20x20mm_T_Extrusion_1" xyz="0.0865 0.1795 0.0112" rpy="3.141592654 1.570792654 -1.570792654" rgba="0.917647 0.917647 0.917647 1"/>
+      <xacro:part_2027 file="Bottom_Plate" xyz="0 0 0.0012" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Left_Side_Panel" xyz="0.0120285 0.1895 0.0493848" rpy="-1.5708 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Right_Side_Panel" xyz="0.0120285 0.1895 0.0493848" rpy="-1.5708 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Top_Plate___Fixed" xyz="0 0 0" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Top_Plate___Removable" xyz="0 0 0" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="_20x20mm_T_Extrusion" xyz="0.2315 0.1475 0.1112" rpy="3.141592654 1.570792654 -1.570792654" rgba="0.917647 0.917647 0.917647 1"/>
+      <xacro:part_2027 file="Strut___Right" xyz="0.0665 0.2222 0.0242" rpy="0 0 1.5708" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="DiffMount" xyz="-0.4295 0 0.1012" rpy="0 0 1.5708" rgba="0.623529 0.666667 0.701961 1"/>
+      <xacro:part_2027 file="Suspension_Mount_Right" xyz="0 -0.1115 0.0612" rpy="0 0 0" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="_20x20mm_T_Extrusion_1" xyz="0.0865 -0.1795 0.0112" rpy="3.141592654 -1.570792654 -1.570792654" rgba="0.917647 0.917647 0.917647 1"/>
+      <xacro:part_2027 file="_20x20mm_T_Extrusion" xyz="0.2315 -0.1475 0.1112" rpy="0 0 1.5708" rgba="0.917647 0.917647 0.917647 1"/>
+      <xacro:part_2027 file="Strut___Left" xyz="0.0665 -0.162 0.0242" rpy="0 0 1.5708" rgba="0.647059 0.647059 0.647059 1"/>
+      <collision>
+        <origin xyz="-0.181 0 0.0612" rpy="0 0 0"/>
+        <geometry><box size="0.54 0.3814 0.1224"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.16 -0.1635 0.071" rpy="0 0 0"/>
+        <geometry><box size="0.143 0.052 0.1"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.16 0.1635 0.071" rpy="0 0 0"/>
+        <geometry><box size="0.143 0.052 0.1"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}diff_bar_joint" type="revolute">
+      <origin xyz="-0.433112 0 0.0794525" rpy="0 0.645772 ${pi}"/>
+      <parent link="${prefix}kanga_core"/>
+      <child link="${prefix}diff_bar"/>
+      <axis xyz="-1 0 0"/>
+      <limit effort="${passive_joint_effort_limit_nm}" velocity="${passive_joint_velocity_limit_rad_s}" lower="-1.2217304763960306" upper="1.2217304763960306"/>
+      <dynamics damping="${passive_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}diff_bar">
+      <inertial>
+        <mass value="0.5" />
+        <origin xyz="0.013851 6.1154e-05 0.00414959" rpy="0 0 0" />
+        <inertia ixx="0.002519681286" ixy="-1.284058614e-09" ixz="-8.712952637e-08" iyy="8.660783438e-05" iyz="3.551463791e-05" izz="0.002495921268" />
+      </inertial>
+      <xacro:part_2027 file="Differential_Shaft" xyz="-0.0173 0 0" rpy="1.55606 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Differential_Bar" xyz="0.0195 0 0" rpy="0 -0.0147363 -1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Differential_Bar_Washer" xyz="0.0211 0 0" rpy="3.14159 0.0147363 1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <collision>
+        <origin xyz="0.014 0 0.00225" rpy="0 0 0"/>
+        <geometry><box size="0.011 0.295 0.0381"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.0085" length="0.039"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}left_suspension_joint" type="revolute">
+      <origin xyz="0 0.1895 0.0612" rpy="0 0 ${pi/2}"/>
+      <parent link="${prefix}kanga_core"/>
+      <child link="${prefix}left_suspension"/>
+      <axis xyz="-1 0 0"/>
+      <limit effort="${passive_joint_effort_limit_nm}" velocity="${passive_joint_velocity_limit_rad_s}" lower="-0.5235987755982988" upper="0.5235987755982988"/>
+      <dynamics damping="${passive_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}left_suspension">
+      <inertial>
+        <mass value="4" />
+        <origin xyz="0.00763997 0.0393138 -0.138326" rpy="0 0 0" />
+        <inertia ixx="0.2120465126" ixy="-8.244976746e-05" ixz="-0.001432667255" iyy="0.03017233021" iyz="0.008308241966" izz="0.1868050621" />
+      </inertial>
+      <xacro:part_2027 file="Front_Suspension_Pipe_1" xyz="0.0296 0.189168 -0.0616" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Rear_Suspension_Pipe_1" xyz="0.0296 0.189168 -0.0616" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Suspension_Hub_1" xyz="0.0296 0.189168 -0.0616" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_B" xyz="0.0164 -0.257318 -0.237967" rpy="-0.83586 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Motor_Mount_Plate" xyz="0.0164 -0.26 -0.235" rpy="3.14159 1.52033 -1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_Spacer_1" xyz="0.0164 -0.257318 -0.237967" rpy="-0.83586 0 0" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Gearbox_Mount_Plate" xyz="0.0164 -0.26 -0.235" rpy="3.14159 1.52033 -1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="BodyPartC" xyz="0.0234 -0.26 -0.235" rpy="-0.83586 0 0" rgba="0.1568627506 0.1568627506 0.1568627506 1"/>
+      <xacro:part_2027 file="Branch_A" xyz="0.0164 0.365025 -0.231643" rpy="0.996076 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Motor_Shroud" xyz="0.0164 -0.26 -0.235" rpy="3.14159 1.52033 -1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="S1_Shroud" xyz="0.01639 -0.26 -0.235" rpy="3.14159 1.52033 -1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="Branch_Spacer" xyz="0.0164 -0.257318 -0.237967" rpy="-0.83586 0 0" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Branch_A" xyz="0.0164 -0.257318 -0.237967" rpy="-0.83586 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_Spacer" xyz="0.0164 0.365025 -0.231643" rpy="0.996076 0 0" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Branch_B" xyz="0.0164 0.365025 -0.231643" rpy="0.996076 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Motor_Mount_Plate" xyz="0.0164 0.362851 -0.235" rpy="0 -0.210677 1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_Spacer_1" xyz="0.0164 0.365025 -0.231643" rpy="0.996076 0 0" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Gearbox_Mount_Plate" xyz="0.0164 0.362851 -0.235" rpy="0 -0.210677 1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="BodyPartC" xyz="0.0234 0.362851 -0.235" rpy="0.996076 0 0" rgba="0.1568627506 0.1568627506 0.1568627506 1"/>
+      <xacro:part_2027 file="Motor_Shroud" xyz="0.0164 0.362851 -0.235" rpy="0 -0.210677 1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="S1_Shroud" xyz="0.01639 0.362851 -0.235" rpy="0 -0.210677 1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="Input_Coupling" xyz="0.0234 -0.26 -0.235" rpy="-2.63179 0 0" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="Input_Coupling" xyz="0.0234 0.362851 -0.235" rpy="-0.799856 0 0" rgba="0.156863 0.156863 0.156863 1"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.018" length="0.103"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.0296 -0.13 -0.1175" rpy="-0.8358603374 0 0"/>
+        <geometry><cylinder radius="0.019" length="0.3504640"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.0277 -0.26 -0.235" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.044" length="0.1544"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.0296 0.1814255 -0.1175" rpy="0.9960757757 0 0"/>
+        <geometry><cylinder radius="0.019" length="0.4323030"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.0277 0.362851 -0.235" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.044" length="0.1544"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}right_suspension_joint" type="revolute">
+      <origin xyz="0 -0.1895 0.0612" rpy="0 0 ${pi/2}"/>
+      <parent link="${prefix}kanga_core"/>
+      <child link="${prefix}right_suspension"/>
+      <axis xyz="1 0 0"/>
+      <limit effort="${passive_joint_effort_limit_nm}" velocity="${passive_joint_velocity_limit_rad_s}" lower="-0.5235987755982988" upper="0.5235987755982988"/>
+      <dynamics damping="${passive_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}right_suspension">
+      <inertial>
+        <mass value="4" />
+        <origin xyz="-0.00763991 0.0393138 -0.138327" rpy="0 0 0" />
+        <inertia ixx="0.2120469819" ixy="8.246190354e-05" ixz="0.001432643863" iyy="0.03017230846" iyz="0.00830830463" izz="0.1868054756" />
+      </inertial>
+      <xacro:part_2027 file="Suspension_Hub" xyz="0.1996 0.189168 -0.0616" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Rear_Suspension_Pipe" xyz="0.1996 0.189168 -0.0616" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Front_Suspension_Pipe" xyz="0.1996 0.189168 -0.0616" rpy="0 0 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_B" xyz="-0.0164 -0.262682 -0.232033" rpy="0.83586 0 3.14159" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Motor_Mount_Plate" xyz="-0.0164 -0.26 -0.235" rpy="0 -0.0504622 -1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_Spacer_1" xyz="-0.0164 -0.262682 -0.232033" rpy="0.83586 0 -3.14159" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Gearbox_Mount_Plate" xyz="-0.0164 -0.26 -0.235" rpy="0 -0.0504622 -1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="BodyPartC" xyz="-0.0234 -0.26 -0.235" rpy="0.83586 0 -3.14159" rgba="0.1568627506 0.1568627506 0.1568627506 1"/>
+      <xacro:part_2027 file="Branch_A" xyz="-0.0164 0.360677 -0.238357" rpy="-0.996076 0 -3.14159" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Motor_Shroud" xyz="-0.0164 -0.26 -0.235" rpy="0 -0.0504622 -1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="S1_Shroud" xyz="-0.01639 -0.26 -0.235" rpy="0 -0.0504622 -1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="Branch_Spacer" xyz="-0.0164 -0.262682 -0.232033" rpy="0.83586 0 -3.14159" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Branch_A" xyz="-0.0164 -0.262682 -0.232033" rpy="0.83586 0 -3.14159" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_Spacer" xyz="-0.0164 0.360677 -0.238357" rpy="-0.996076 0 3.14159" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Branch_B" xyz="-0.0164 0.360677 -0.238357" rpy="-0.996076 0 3.14159" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Motor_Mount_Plate" xyz="-0.0164 0.362851 -0.235" rpy="3.14159 1.36012 1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Branch_Spacer_1" xyz="-0.0164 0.360677 -0.238357" rpy="-0.996076 0 3.14159" rgba="0.647059 0.647059 0.647059 1"/>
+      <xacro:part_2027 file="Gearbox_Mount_Plate" xyz="-0.0164 0.362851 -0.235" rpy="3.14159 1.36012 1.5708" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="BodyPartC" xyz="-0.0234 0.362851 -0.235" rpy="-0.996076 0 -3.14159" rgba="0.1568627506 0.1568627506 0.1568627506 1"/>
+      <xacro:part_2027 file="Motor_Shroud" xyz="-0.0164 0.362851 -0.235" rpy="3.14159 1.36012 1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="S1_Shroud" xyz="-0.01639 0.362851 -0.235" rpy="3.14159 1.36012 1.5708" rgba="0 0.0862745 0.254902 1"/>
+      <xacro:part_2027 file="Input_Coupling" xyz="-0.0234 -0.2599999575 -0.235" rpy="-0.960071 0 -3.14159" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="Input_Coupling" xyz="-0.0234 0.3628510425 -0.235" rpy="-2.79201 0 -3.14159" rgba="0.156863 0.156863 0.156863 1"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.018" length="0.103"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="-0.0296 -0.13 -0.1175" rpy="-0.8358603374 0 0"/>
+        <geometry><cylinder radius="0.019" length="0.3504640"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="-0.0277 -0.26 -0.235" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.044" length="0.1544"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="-0.0296 0.1814255 -0.1175" rpy="0.9960757757 0 0"/>
+        <geometry><cylinder radius="0.019" length="0.4323030"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="-0.0277 0.362851 -0.235" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.044" length="0.1544"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}wheel_fl_joint" type="continuous">
+      <origin xyz="0.1049 -0.26 -0.235" rpy="-1.570796327 1.484415527 -1.570796327"/>
+      <parent link="${prefix}left_suspension"/>
+      <child link="${prefix}wheel_fl"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="${wheel_joint_effort_limit_nm}" velocity="${wheel_joint_velocity_limit_rad_s}"/>
+      <dynamics damping="${wheel_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}wheel_fl">
+      <inertial>
+        <mass value="0.8" />
+        <origin xyz="8.52867e-07 6.17086e-05 -0.0270358" rpy="0 -1.570796327 0" />
+        <inertia ixx="0.008559007443" ixy="-1.962846123e-08" ixz="-5.855667561e-08" iyy="0.005905456222" iyz="-2.615995304e-08" izz="0.005905381174" />
+      </inertial>
+      <xacro:part_2027 file="_5x5x16_key" xyz="0 0 -0.0815" rpy="0 -1.570796327 0" rgba="0.501960814 0.501960814 0.501960814 1"/>
+      <xacro:part_2027 file="GearboxWhelAdapter" xyz="0 0 0.001" rpy="-1.570792654 0 -3.14158898" rgba="0.8 0.8 0.8 1"/>
+      <xacro:part_2027 file="Part_31" xyz="0 5.75302e-05 0.0437" rpy="-3.141592654 3.673205103e-06 -3.141592654" rgba="0.929412 0.0392157 0 1"/>
+      <xacro:part_2027 file="Wheel_Face_Plate_Washer" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 5.75302e-05 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 -0.0219425 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 -0.0219425 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0 -0.0219425 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 5.75302e-05 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_18" xyz="0 5.75302e-05 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.14159106 -3.309443463e-06 -0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.14159106 -3.309443424e-06 0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141592654 -3.673205107e-06 0" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589782 -2.290205886e-06 0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589072 -8.17364983e-07 1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589782 2.290205955e-06 2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.14159106 3.309443423e-06 -2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.14159106 3.309443462e-06 2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589072 -8.173650707e-07 -1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589782 -2.290205957e-06 -0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589072 8.173650776e-07 1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589782 2.290205884e-06 -2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141592654 3.673205103e-06 -3.141592654" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589072 8.173649897e-07 -1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <collision>
+        <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}wheel_bl_joint" type="continuous">
+      <origin xyz="0.1049 0.362851 -0.235" rpy="1.570796327 -0.1747636732 1.570796327"/>
+      <parent link="${prefix}left_suspension"/>
+      <child link="${prefix}wheel_bl"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="${wheel_joint_effort_limit_nm}" velocity="${wheel_joint_velocity_limit_rad_s}"/>
+      <dynamics damping="${wheel_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}wheel_bl">
+      <inertial>
+        <mass value="0.8" />
+        <origin xyz="9.20872e-07 6.25002e-05 -0.027036" rpy="0 -1.570796327 0" />
+        <inertia ixx="0.008559187973" ixy="-5.240362271e-08" ixz="-4.348301085e-08" iyy="0.005905636963" iyz="-2.902155238e-08" izz="0.005905572635" />
+      </inertial>
+      <xacro:part_2027 file="_5x5x16_key" xyz="0 0 -0.0815" rpy="0 -1.570796327 0" rgba="0.501960814 0.501960814 0.501960814 1"/>
+      <xacro:part_2027 file="GearboxWhelAdapter" xyz="0 0 0.001" rpy="-1.570797346 0 -3.14158898" rgba="0.8 0.8 0.8 1"/>
+      <xacro:part_2027 file="WheelGroovesPrototype" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.929412 0.0392157 0 1"/>
+      <xacro:part_2027 file="Wheel_Face_Plate_Washer" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 5.75302e-05 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 -0.0219425 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 -0.0219425 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0 -0.0219425 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 5.75302e-05 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_18" xyz="0 5.75302e-05 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-2.871827426e-06 2.290205884e-06 -0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="2.871827369e-06 2.290205955e-06 0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-3.581110188e-06 8.173649897e-07 -1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-1.593744005e-06 3.309443423e-06 -0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="1.593744002e-06 -3.309443424e-06 2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-2.871827368e-06 -2.290205957e-06 -2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-3.58111017e-06 -8.17365071e-07 -1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="3.581110169e-06 8.173650776e-07 1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="2.871827424e-06 -2.290205887e-06 2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="0 -3.673205107e-06 3.141592654" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="1.593743924e-06 3.309443462e-06 0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-1.593743921e-06 -3.309443463e-06 -2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="3.58111019e-06 -8.17364983e-07 1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <collision>
+        <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}wheel_br_joint" type="continuous">
+      <origin xyz="-0.1049 0.362851 -0.235" rpy="-1.570796327 1.324200327 1.57079898"/>
+      <parent link="${prefix}right_suspension"/>
+      <child link="${prefix}wheel_br"/>
+      <axis xyz="0 0 -1"/>
+      <limit effort="${wheel_joint_effort_limit_nm}" velocity="${wheel_joint_velocity_limit_rad_s}"/>
+      <dynamics damping="${wheel_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}wheel_br">
+      <inertial>
+        <mass value="0.8" />
+        <origin xyz="8.52867e-07 6.17086e-05 -0.0270358" rpy="0 -1.570796327 0" />
+        <inertia ixx="0.008559007443" ixy="-1.962846123e-08" ixz="-5.855667561e-08" iyy="0.005905456222" iyz="-2.615995304e-08" izz="0.005905381174" />
+      </inertial>
+      <xacro:part_2027 file="_5x5x16_key" xyz="0 0 -0.0815" rpy="0 -1.570796327 0" rgba="0.501960814 0.501960814 0.501960814 1"/>
+      <xacro:part_2027 file="GearboxWhelAdapter" xyz="0 0 0.001" rpy="-1.570792654 0 -3.14158898" rgba="0.8 0.8 0.8 1"/>
+      <xacro:part_2027 file="Part_31" xyz="0 5.75302e-05 0.0437" rpy="-3.141592654 3.673205103e-06 -3.141592654" rgba="0.929412 0.0392157 0 1"/>
+      <xacro:part_2027 file="Wheel_Face_Plate_Washer" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 5.75302e-05 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 -0.0219425 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 -0.0219425 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0 -0.0219425 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 5.75302e-05 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_18" xyz="0 5.75302e-05 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.14159106 3.309443462e-06 2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589072 -8.173650707e-07 -1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.14159106 -3.309443463e-06 -0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.14159106 -3.309443424e-06 0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141592654 -3.673205107e-06 0" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589782 -2.290205886e-06 0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589072 -8.17364983e-07 1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589782 2.290205955e-06 2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.14159106 3.309443423e-06 -2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="3.141589072 8.173650776e-07 1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589782 2.290205884e-06 -2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141592654 3.673205103e-06 -3.141592654" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589072 8.173649897e-07 -1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589782 -2.290205957e-06 -0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <collision>
+        <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}wheel_fr_joint" type="continuous">
+      <origin xyz="-0.1049 -0.26 -0.235" rpy="1.570796327 -0.01454367321 -1.570793673"/>
+      <parent link="${prefix}right_suspension"/>
+      <child link="${prefix}wheel_fr"/>
+      <axis xyz="0 0 -1"/>
+      <limit effort="${wheel_joint_effort_limit_nm}" velocity="${wheel_joint_velocity_limit_rad_s}"/>
+      <dynamics damping="${wheel_joint_damping_nm_s_rad}" friction="0"/>
+    </joint>
+
+    <link name="${prefix}wheel_fr">
+      <inertial>
+        <mass value="0.8" />
+        <origin xyz="9.20873e-07 6.25002e-05 -0.027036" rpy="0 -1.570796327 0" />
+        <inertia ixx="0.008559187973" ixy="-5.240362271e-08" ixz="-4.348301085e-08" iyy="0.005905636963" iyz="-2.902155238e-08" izz="0.005905572635" />
+      </inertial>
+      <xacro:part_2027 file="_5x5x16_key" xyz="0 0 -0.0815" rpy="0 -1.570796327 0" rgba="0.501960814 0.501960814 0.501960814 1"/>
+      <xacro:part_2027 file="GearboxWhelAdapter" xyz="0 0 0.001" rpy="-1.570797346 0 -3.14158898" rgba="0.8 0.8 0.8 1"/>
+      <xacro:part_2027 file="WheelGroovesPrototype" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.929412 0.0392157 0 1"/>
+      <xacro:part_2027 file="Wheel_Face_Plate_Washer" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.701961 0.701961 0.701961 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 5.75302e-05 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0 -0.0219425 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 -0.0219425 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0 -0.0219425 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0209232 -0.00674084 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Chamfered_plain_washer_normal_M4" xyz="-0.0129313 0.0178559 0.02685" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="-0.0129313 0.0178559 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="-0.0129313 0.0178559 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0.0209232 -0.00674084 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_30" xyz="0.0209232 -0.00674084 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Spring_lock_washer_A4" xyz="0 5.75302e-05 0.02765" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="Hex_socket_head_cap_screw_M4x0_70_x_18" xyz="0 5.75302e-05 0.0321" rpy="0 3.673205104e-06 0" rgba="0.603922 0.647059 0.686275 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="0 3.673205104e-06 0" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-2.871827426e-06 2.290205884e-06 -0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="2.871827369e-06 2.290205955e-06 0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-3.581110188e-06 8.173649897e-07 -1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-1.593744005e-06 3.309443423e-06 -0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="1.593744002e-06 -3.309443424e-06 2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-2.871827368e-06 -2.290205957e-06 -2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-3.58111017e-06 -8.17365071e-07 -1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="3.581110169e-06 8.173650776e-07 1.346396852" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="2.871827424e-06 -2.290205887e-06 2.243994753" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="0 -3.673205107e-06 3.141592654" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="1.593743924e-06 3.309443462e-06 0.4487989505" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="-1.593743921e-06 -3.309443463e-06 -2.692793703" rgba="0.156863 0.156863 0.156863 1"/>
+      <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="3.58111019e-06 -8.17364983e-07 1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
+      <collision>
+        <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+</robot>

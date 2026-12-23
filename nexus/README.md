@@ -1,0 +1,108 @@
+# NEXUS on ARCh-Kanga
+
+The frontend in `frontend/` is the operator station. This directory's server and
+`docker/Dockerfile.nexus` serve it on port **8001**. The ARCh basestation on
+port 8000 is a separate service and is not modified.
+
+`npm run dev` is the explicit demo. It uses fixtures and does not join ROS.
+The container image sets `VITE_NEXUS_DATA_SOURCE=live`, so the page follows the
+ROS graph and does not substitute demo values.
+
+```bash
+cd nexus/frontend
+npm ci
+npm test
+npm run dev
+```
+
+Open <http://localhost:5173/rover> for the demo. Routes: `/login`, `/rover`,
+`/launch`, `/cameras`, `/mapping`, `/systems`.
+
+## Live station
+
+```bash
+./scripts/nexus_up.bash
+```
+
+The launch uses the workspace overlay, `basestation/fastdds_profile.xml`, and
+the same host-network selection as the ARCh basestation. `GET /health` reports
+`backend: available` when the process answered. `ros.initialized` is true only
+after the ROS client inside that process starts.
+
+The live page asks for the same 6-digit PIN as the ARCh basestation
+(`basestation/data/.pin_hash`, set with `python3 basestation/scripts/set_pin.py`).
+The cookie lasts for the browser session. Each tab still has its own control
+socket: taking control from a second tab revokes the first, commands zero if
+the rover was moving, asserts drivestop, and grants the new tab only after a
+fresh stop sample. A second claim during that confirmation is rejected. Any
+signed-in tab can assert stop. Releasing drivestop requires the holder, a
+current observation, and confirmation.
+
+`/ws/telemetry` carries drivestop, drivetrain mode (`closedLoop`: true, false,
+or null), and wheel-joint velocities with freshness. The shell and drive panel
+show **Unknown** before the first stop sample, **Asserted** or **Released**
+while WHS is publishing, and **Stale** when a cached value remains after
+contact is lost. Wheel samples are timestamped when they arrive and become
+stale after one second without a new message.
+
+`/ws/control` accepts `take`, `assert`, `release`, `arm`, `disarm`, `mode`,
+`clear_errors`, and `drive`. Only the holder can arm, change mode, or clear
+errors. Arming requests closed loop when the drivetrain is idle, then waits
+for the observed mode. Disarming leaves that mode alone. While armed, the
+holder sends `{type: "drive", x, yaw, scale}` at 20 Hz. The server publishes
+`/core/cmd_vel` only for that holder, with drivestop released and closed loop
+confirmed. The speed slider stays on the controlling tab: 0–90% reaches
+`NEXUS_MAX_LINEAR_MPS` and `NEXUS_MAX_YAW_RAD_S` (default 0.3), and 90–100%
+stays there. A 400 ms watchdog publishes zero and requires the operator to arm
+again.
+
+W/S command forward and reverse, A/D command yaw, Enter or gamepad B0 arms,
+and Space or B1 asserts stop. Releasing a movement key always clears that
+axis, including when focus has moved to the speed slider. Disconnecting the
+tracked gamepad disarms input; another pad does not drive until the operator
+arms again.
+
+The rover model is Git LFS. Run `git lfs pull` on a clean checkout before
+building the image.
+
+## Launch manager
+
+Open `/launch` in live NEXUS. It uses the same PIN-protected `/api/systems`
+contract as System Startup in the legacy basestation. Both pages send
+only a profile ID and a fixed Start, Stop, or Restart action to the same
+ROS launch agent. The agent supplies the available actions and reports
+process state separately from health. An externally started stack can show
+as **UNMANAGED** and must be stopped where it was started.
+
+NEXUS asks for confirmation before all three actions. A successful Stop or
+Restart of **Core Rover** or **Core Simulation** through NEXUS clears its
+drive ownership and disarms input. Take control again after bringing the
+stack up. This ownership reset is local to the NEXUS API. The legacy
+basestation shares the process state and manages its own operator control.
+
+## Gazebo check
+
+In the ROS dev container (`./scripts/docker_shell.bash`), source the built
+workspace and start the launch agent:
+
+```bash
+source /opt/ros/humble/setup.bash
+source /workspace/install/setup.bash
+ros2 launch kanga_launch_agent launch_agent.launch.py
+```
+
+On the host, run `./scripts/nexus_up.bash` and open
+<http://localhost:8001/launch>. Start **Core Simulation** and wait for
+**RUNNING**, then open **Rover**. Use **Launch** to restart or stop the
+simulation. After a stop, the final runtime remains visible and drive
+ownership clears. For a parity check, open System Startup on the legacy
+station and confirm that it shows the same process state.
+
+Verified against Gazebo: forward, reverse, yaw, neutral, and 45% versus 90%
+scaling on `/core/cmd_vel`; wheel joints followed the sign and settled after a
+stop; takeover from a second client ended on a zero command and asserted
+drivestop; the 400 ms watchdog and a dropped control socket each published
+zero. On the live page, W/S/A/D matched those commands, blur disarmed input,
+and releasing W after focusing the speed slider sent a neutral frame. No
+physical gamepad was attached. Disconnecting one pad while another remains is
+covered by the frontend tests.

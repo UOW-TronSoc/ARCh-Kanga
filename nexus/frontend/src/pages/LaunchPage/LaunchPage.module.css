@@ -1,0 +1,36 @@
+.page { position: relative; min-height: 100%; overflow: hidden; }
+
+.content {
+  position: relative;
+  padding: clamp(1rem, 4vw, 3rem);
+  padding-top: calc(3.75rem + 1.5rem);
+  color: var(--text-secondary);
+}
+
+.profiles h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); letter-spacing: -.025em; }
+
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1rem;
+}
+
+.profiles > section { flex: 0 0 min(100%, 34rem); min-width: 0; }
+.rowBreak { flex-basis: 100%; height: 1rem; }
+
+.details { padding: 1rem; }
+.details dl { margin: 1rem 0; }
+.details dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
+.details dd { margin: 0; text-align: right; color: var(--text-primary); }
+.state { font-family: var(--font-mono); color: var(--text-primary); }
+.state[data-state='RUNNING'] { color: var(--accent); }
+.state[data-state='FAILED'], .error { color: var(--danger); }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.details dt { color: var(--text-secondary); font-size: .68rem; }
+.details dd, .state {
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}

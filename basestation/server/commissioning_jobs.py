@@ -177,9 +177,9 @@ class CommissioningManager:
                 items=items,
                 state=state,
             )
+            self._set_runtime_interlock_locked(True)
             self._jobs[job.job_id] = job
             self._active_job_id = job.job_id
-            self._set_runtime_interlock_locked(True)
             self._trim_history_locked()
             self._condition.notify_all()
 
@@ -200,13 +200,19 @@ class CommissioningManager:
         with self._condition:
             return self._job_locked(job_id).public_dict()
 
+    def active_job(self) -> dict | None:
+        with self._condition:
+            if self._active_job_id is None:
+                return None
+            return self._jobs[self._active_job_id].public_dict()
+
     def job_active(self) -> bool:
         with self._condition:
             return self._active_job_id is not None
 
     # ---- operator decisions ----
 
-    def confirm_job(self, job_id: str) -> dict:
+    def confirm_job(self, job_id: str, *, expected_update: str | None = None) -> dict:
         with self._condition:
             job = self._job_locked(job_id)
             if job.job_id != self._active_job_id:
@@ -220,6 +226,8 @@ class CommissioningManager:
                     f"job is {job.state}; confirmation is not currently accepted"
                 )
 
+            if expected_update is not None and expected_update != job.updated_at:
+                raise CommissioningStateError("job changed; review the current motor before confirming")
             item = job.items[job.active_index]
             if item.state != "awaiting_confirmation":
                 raise CommissioningStateError(
@@ -289,11 +297,13 @@ class CommissioningManager:
             worker.start()
         return result
 
-    def skip_job_item(self, job_id: str) -> dict:
+    def skip_job_item(self, job_id: str, *, allow_calibration: bool = True) -> dict:
         """Skip one failed motor and continue an existing multi-motor job."""
         worker: threading.Thread | None = None
         with self._condition:
             job = self._active_failed_job_locked(job_id)
+            if job.operation == "calibrate" and not allow_calibration:
+                raise CommissioningStateError("retry calibration or cancel the sequence")
             if len(job.items) == 1:
                 raise CommissioningStateError(
                     "skip is only available for a multi-motor sequence"

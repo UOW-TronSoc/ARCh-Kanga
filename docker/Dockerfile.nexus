@@ -32,6 +32,7 @@ COPY docker/nexus-entrypoint.bash /usr/local/bin/nexus-entrypoint.bash
 RUN chmod +x /usr/local/bin/nexus-entrypoint.bash
 
 COPY nexus/server /opt/nexus/server
+COPY basestation/server/__init__.py basestation/server/pin_auth.py basestation/server/commissioning_*.py /opt/nexus/server/basestation/server/
 COPY --from=frontend /src/frontend/dist /opt/nexus/static
 
 WORKDIR /opt/nexus

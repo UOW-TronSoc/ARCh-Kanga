@@ -4,6 +4,9 @@ import { OperatorShell } from '../layouts/OperatorShell/OperatorShell';
 import { LaunchPage } from '../pages/LaunchPage/LaunchPage';
 import { LoginPage } from '../pages/LoginPage/LoginPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage/PlaceholderPage';
+import { LogsPage } from '../pages/SystemsPage/LogsPage';
+import { CommissioningPage } from '../pages/CommissioningPage/CommissioningPage';
+import { CommissioningPreview, SystemsChooser, SystemsPage } from '../pages/SystemsPage/SystemsPage';
 
 function LiveSessionGate() {
   const live = import.meta.env.VITE_NEXUS_DATA_SOURCE === 'live';
@@ -41,7 +44,16 @@ export const router = createBrowserRouter([
       { path: '/launch', element: <LaunchPage /> },
       { path: '/cameras', element: <PlaceholderPage /> },
       { path: '/mapping', element: <PlaceholderPage /> },
-      { path: '/systems', element: <PlaceholderPage /> },
+      {
+        path: '/systems',
+        element: <SystemsPage />,
+        children: [
+          { index: true, element: <SystemsChooser /> },
+          { path: 'logs', element: <LogsPage /> },
+          { path: 'commissioning', element: import.meta.env.VITE_NEXUS_DATA_SOURCE === 'live' || import.meta.env.VITE_COMMISSIONING_DEMO === '1' ? <CommissioningPage /> : <CommissioningPreview /> },
+          { path: '*', element: <Navigate to="/systems" replace /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <Navigate to="/rover" replace /> },

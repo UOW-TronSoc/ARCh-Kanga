@@ -23,7 +23,11 @@ disabled.
 In live mode, open `/launch` to manage the profiles reported by the ROS launch
 agent. See the [Gazebo workflow](../README.md#gazebo-check) for setup.
 
-The transport boundary is `src/services/contracts/AppDataService.ts`. The live
+Open `/systems/logs` for ROS and Uvicorn logs. In live mode the page subscribes
+to `/ws/logs/ros` or `/ws/logs/http` while that source is selected. See the
+[Systems logs guide](../README.md#systems-logs) for filtering and buffer behavior.
+
+The rover telemetry and control transport boundary is `src/services/contracts/AppDataService.ts`. The live
 implementation is `src/services/live/LiveTelemetryService.ts`. It subscribes to
 `/ws/telemetry`, sends ownership and drive commands on `/ws/control`, and does
 not replace missing rover data with demo values.

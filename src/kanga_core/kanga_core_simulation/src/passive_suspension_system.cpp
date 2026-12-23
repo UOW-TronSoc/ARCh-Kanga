@@ -78,12 +78,19 @@ public:
       joints_[index].EnableVelocityCheck(ecm);
     }
 
+    if (!sdf->HasElement("suspension_linkage_l1_mm") ||
+      !sdf->HasElement("suspension_linkage_l2_mm") ||
+      !sdf->HasElement("suspension_linkage_l3_mm") ||
+      !sdf->HasElement("suspension_theta_at_beta_zero_deg"))
+    {
+      throw std::runtime_error("Missing drivetrain parameters in simulation description");
+    }
     const double degrees_to_radians = std::acos(-1.0) / 180.0;
     kanga_core_microcontroller::SuspensionLinkageGeometry geometry{
-      sdf_value(sdf, "suspension_linkage_l1_mm", 545.5),
-      sdf_value(sdf, "suspension_linkage_l2_mm", 287.75),
-      sdf_value(sdf, "suspension_linkage_l3_mm", 194.7375),
-      sdf_value(sdf, "suspension_theta_at_beta_zero_deg", 30.0) *
+      sdf->Get<double>("suspension_linkage_l1_mm"),
+      sdf->Get<double>("suspension_linkage_l2_mm"),
+      sdf->Get<double>("suspension_linkage_l3_mm"),
+      sdf->Get<double>("suspension_theta_at_beta_zero_deg") *
       degrees_to_radians,
     };
     auto kinematics =

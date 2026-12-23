@@ -183,11 +183,17 @@ KANGA_UID="$(id -u)" KANGA_GID="$(id -g)" \
 Reusable operating-system dependencies are listed in
 `docker/apt-packages.txt`. Gazebo Fortress and `ros_gz` live only on that list.
 `docker/apt-packages.nosim.txt` is the same set without those packages. Add a
-package to the list the image actually copies, then rebuild.
+shared package as `name=version` to both lists. Use `dpkg-query -W` in a
+tested AMD64 image to check the exact versions. On ARM64 the Dockerfile
+matches the same ROS release and Debian revision with the ARM build timestamp.
+Live repositories may retire pinned versions. If a build reports a missing
+version, review and test the replacement in both lists.
 
 Python packages used inside the dev container (e.g. `odrive` for Fibre-over-CAN
 commissioning) are listed in `docker/pip-packages.txt` and installed during the
-image build. Rebuild after changing either file:
+image build. This file pins ODrive and its pip-installed dependencies with
+`==`. Check the list with `pip3 list --path /usr/local/lib/python3.10/dist-packages --format freeze`
+in the tested image. Rebuild after changing either dependency set:
 
 ```bash
 docker compose -f docker/compose.dev.yaml build

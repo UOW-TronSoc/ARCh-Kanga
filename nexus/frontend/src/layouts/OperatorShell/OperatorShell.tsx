@@ -26,7 +26,7 @@ export function OperatorShell() {
   const holdingControl = control?.role === 'holder' && safety.whsOnline && !connection.stale;
   const onRover = useMatch(ROVER_PATH) !== null;
   const { pathname } = useLocation();
-  const pageName = navItems.find((item) => item.to === pathname)?.label ?? 'Rover';
+  const pageName = navItems.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))?.label ?? 'Rover';
   const [navOpen, setNavOpen] = useState(false);
   useEffect(() => {
     setNavOpen(false);

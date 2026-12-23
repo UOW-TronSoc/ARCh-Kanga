@@ -44,20 +44,21 @@ kanga_require_docker
 # terminal must enter the existing runtime exactly as it is and must never
 # recreate it because that terminal has a different DISPLAY or environment.
 # The label lookup also reuses an older compose-run container during migration.
-mapfile -t RUNNING_DEV_CONTAINERS < <(
+# Docker prints one name per line. Keep this compatible with Bash 3.2.
+running_names=$(
     docker ps \
         --filter label=com.docker.compose.service=kanga-dev \
         --format '{{.Names}}'
 )
-if [ "${#RUNNING_DEV_CONTAINERS[@]}" -gt 1 ]; then
+if [[ "$running_names" == *$'\n'* ]]; then
     echo "ERROR: multiple kanga-dev containers are running:" >&2
-    printf '  %s\n' "${RUNNING_DEV_CONTAINERS[@]}" >&2
+    printf '  %s\n' "$running_names" >&2
     echo "Stop the obsolete container before continuing." >&2
     exit 1
 fi
-if [[ "$ACTION" == --start && ${#RUNNING_DEV_CONTAINERS[@]} == 1 ]]; then
-    echo "Entering existing ${RUNNING_DEV_CONTAINERS[0]} container."
-    docker exec -it "${RUNNING_DEV_CONTAINERS[0]}" bash
+if [[ "$ACTION" == --start && -n "$running_names" ]]; then
+    echo "Entering existing $running_names container."
+    docker exec -it "$running_names" bash
     exit 0
 fi
 

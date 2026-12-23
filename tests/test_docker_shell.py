@@ -60,6 +60,11 @@ esac
         self.assertIn('exec -it kanga-dev bash', calls)
         self.assertNotIn('compose -f', calls)
 
+    def test_multiple_containers(self):
+        calls = self.shell(RUNNING='kanga-dev\nlegacy-dev', success=False)
+        self.assertNotIn('exec -it', calls)
+        self.assertNotIn('compose -f', calls)
+
     def test_reuse_and_invalidation(self):
         self.assertIn(' build ', self.shell())
         (self.root / 'README.md').write_text('source edit')

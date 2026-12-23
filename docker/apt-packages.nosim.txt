@@ -1,5 +1,6 @@
 build-essential=12.9ubuntu3
 can-utils=2020.11.0-1
+ccache=4.5.1-1
 curl=7.81.0-1ubuntu1.32
 git=1:2.34.1-1ubuntu1.20
 iproute2=5.15.0-1ubuntu2.2

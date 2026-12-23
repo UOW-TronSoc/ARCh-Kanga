@@ -8,6 +8,21 @@
 #
 set -euo pipefail
 
+ACTION=${1:---start}
+if (( $# > 1 )); then
+    echo "Expected at most one option" >&2
+    exit 2
+fi
+case "$ACTION" in
+    --start|--rebuild|--clean|--update) ;;
+    -h|--help)
+        echo "Usage: $0 [--rebuild | --clean | --update]"
+        echo "Rebuild with cache, rebuild without cache, or refresh the tracked ROS digest and rebuild."
+        echo "Explicit rebuilds can recreate the container and interrupt running nodes."
+        exit 0 ;;
+    *) echo "Unknown option: $ACTION (see --help)" >&2; exit 2 ;;
+esac
+
 if [ "${EUID}" -eq 0 ]; then
     cat >&2 <<'EOF'
 ERROR: Do not run docker_shell.bash with sudo.
@@ -40,7 +55,7 @@ if [ "${#RUNNING_DEV_CONTAINERS[@]}" -gt 1 ]; then
     echo "Stop the obsolete container before continuing." >&2
     exit 1
 fi
-if [ "${#RUNNING_DEV_CONTAINERS[@]}" -eq 1 ]; then
+if [[ "$ACTION" == --start && ${#RUNNING_DEV_CONTAINERS[@]} == 1 ]]; then
     echo "Entering existing ${RUNNING_DEV_CONTAINERS[0]} container."
     docker exec -it "${RUNNING_DEV_CONTAINERS[0]}" bash
     exit 0
@@ -168,5 +183,55 @@ EOF
     fi
 fi
 
-docker compose "${COMPOSE_ARGUMENTS[@]}" up -d --build kanga-dev
-docker compose "${COMPOSE_ARGUMENTS[@]}" exec kanga-dev bash
+compose=(docker compose "${COMPOSE_ARGUMENTS[@]}")
+image=kanga-dev:humble
+apt_list=docker/apt-packages.txt
+if [[ "$KANGA_SIM_MODE" == none ]]; then
+    image+=-nosim
+    apt_list=docker/apt-packages.nosim.txt
+fi
+
+build_options=()
+case "$ACTION" in
+    --clean)
+        # Isolate download caches too. Never purge shared Docker caches.
+        build_options+=(--no-cache --build-arg "CACHE_SCOPE=kanga-clean-$(date +%s)-$$") ;;
+    --update)
+        base=ros:humble-ros-base-jammy
+        digest=$(docker buildx imagetools inspect "$base" --format '{{.Manifest.Digest}}')
+        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Invalid ROS digest" >&2; exit 1; }
+        python3 - "$base" "$digest" <<'PYTHON'
+import pathlib, sys
+path = pathlib.Path("docker/Dockerfile.dev")
+first, rest = path.read_bytes().split(b"\n", 1)
+if not first.startswith(f"FROM {sys.argv[1]}@sha256:".encode()):
+    sys.exit("Unexpected base image, leaving Dockerfile unchanged")
+updated = f"FROM {sys.argv[1]}@{sys.argv[2]}".encode()
+if first.rstrip(b"\r") != updated:
+    newline = b"\r\n" if first.endswith(b"\r") else b"\n"
+    path.write_bytes(updated + newline + rest)
+PYTHON
+        echo "ROS pin in docker/Dockerfile.dev: $digest (review before committing)"
+        build_options+=(--pull) ;;
+esac
+
+# Hash only image inputs. Compose checks runtime settings (devices, mounts,
+# GUI, networking) on up and reuses a compatible stopped container.
+fingerprint=$(
+    "${compose[@]}" config --format json | python3 -c '
+import hashlib, json, pathlib, sys
+build = json.load(sys.stdin)["services"]["kanga-dev"]["build"]
+h = hashlib.sha256(json.dumps(build.get("args", {}), sort_keys=True).encode())
+for name in sys.argv[1:]:
+    h.update(hashlib.sha256(pathlib.Path(name).read_bytes()).digest())
+print(h.hexdigest())' docker/Dockerfile.dev "$apt_list" docker/pip-packages.txt
+)
+current=$(docker image inspect --format '{{index .Config.Labels "org.kanga.dev.fingerprint"}}' "$image" 2>/dev/null || true)
+if [[ "$ACTION" != --start || "$current" != "$fingerprint" ]]; then
+    echo "Building $image ($ACTION)."
+    "${compose[@]}" build "${build_options[@]}" --build-arg "DEV_FINGERPRINT=$fingerprint" kanga-dev
+else
+    echo "Reusing $image."
+fi
+"${compose[@]}" up -d --no-build --pull never kanga-dev
+"${compose[@]}" exec kanga-dev bash

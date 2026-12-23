@@ -1,4 +1,4 @@
-FROM ros:humble-ros-base-jammy
+FROM ros:humble-ros-base-jammy@sha256:c9216ad36f6d7c69994cb192df28f6d325766dc2e0851f0c2809f438d7e5c221
 
 # Initial Kanga ROS 2 development/build image.
 # Docker handles the ROS 2 software/build environment only.
@@ -20,17 +20,22 @@ ENV KANGA_ENABLE_SIM=${KANGA_ENABLE_SIM}
 COPY ${APT_PACKAGES} /tmp/apt-packages.txt
 # ROS build timestamps differ across architectures. Keep the release and
 # Debian revision fixed on ARM while allowing its own binary build timestamp.
-RUN apt-get update \
+ARG CACHE_SCOPE=kanga
+RUN --mount=type=cache,id=${CACHE_SCOPE}-apt,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=${CACHE_SCOPE}-lists,target=/var/lib/apt/lists,sharing=locked \
+    mv /etc/apt/apt.conf.d/docker-clean /tmp/docker-clean \
+    && apt-get update \
     && sed -i 's/\r$//' /tmp/apt-packages.txt \
     && if [ "$(dpkg --print-architecture)" = arm64 ]; then \
          sed -Ei '/^ros-humble-/s/jammy\.[0-9]{8}\.[0-9]{6}$/jammy.*/' /tmp/apt-packages.txt; \
        fi \
     && xargs -r apt-get install -y --no-install-recommends < /tmp/apt-packages.txt \
     && rm -f /tmp/apt-packages.txt \
-    && rm -rf /var/lib/apt/lists/*
+    && mv /tmp/docker-clean /etc/apt/apt.conf.d/docker-clean
 
 COPY docker/pip-packages.txt /tmp/pip-packages.txt
-RUN pip3 install --no-cache-dir -r /tmp/pip-packages.txt \
+RUN --mount=type=cache,id=${CACHE_SCOPE}-pip,target=/root/.cache/pip \
+    pip3 install -r /tmp/pip-packages.txt \
     && rm -f /tmp/pip-packages.txt
 
 # Match the development user to the host so bind-mounted build files are not
@@ -55,4 +60,6 @@ RUN rosdep update \
 
 WORKDIR /workspace
 
+ARG DEV_FINGERPRINT
+LABEL org.kanga.dev.fingerprint="${DEV_FINGERPRINT}"
 CMD ["bash"]

@@ -48,7 +48,6 @@ PY
     fi
 
     # 3. Resolve dependencies for packages under src/.
-    echo "Resolving dependencies with rosdep..."
     ROSDEP_ARGUMENTS=(install --from-paths src --ignore-src --rosdistro humble -r -y)
     COLCON_ARGUMENTS=(build --symlink-install)
     if [ "${KANGA_ENABLE_SIM:-1}" = "0" ]; then
@@ -59,11 +58,70 @@ PY
         )
         COLCON_ARGUMENTS+=(--packages-skip kanga_core_simulation kanga_sim)
     fi
-    rosdep "${ROSDEP_ARGUMENTS[@]}"
+    changed=false
+    refresh=false
+    options=()
+    for option in "$@"; do
+        case "$option" in
+            --changed) changed=true ;;
+            --refresh-deps) refresh=true ;;
+            *) options+=("$option") ;;
+        esac
+    done
+    if $changed && (( ${#options[@]} )); then
+        echo "--changed cannot be combined with colcon selection or build options." >&2
+        exit 2
+    fi
+
+    mkdir -p build
+    # Keep rosdep state local to this container, including its installed packages.
+    stamp="$HOME/.local/state/kanga/rosdep-${KANGA_ENABLE_SIM:-1}"
+    mkdir -p "$(dirname "$stamp")"
+    deps=$(python3 scripts/workspace_state.py dependencies)
+    if $refresh || [[ ! -f "$stamp" || "$(<"$stamp")" != "$deps" ]]; then
+        echo "Resolving dependencies with rosdep..."
+        rosdep "${ROSDEP_ARGUMENTS[@]}"
+        python3 scripts/workspace_state.py dependencies > "$stamp"
+        # A dependency change can affect every package.
+        rm -f build/.kanga-state-{0,1}
+    else
+        echo "Dependency manifests and installed packages unchanged. Skipping rosdep."
+    fi
+
+    state=build/.kanga-state-${KANGA_ENABLE_SIM:-1}
+    pending=$(mktemp build/.kanga-pending.XXXXXX)
+    trap 'rm -f "$pending"' EXIT
+    if (( ${#options[@]} == 0 )); then
+        selection=$(python3 scripts/workspace_state.py changed "$state" "$pending")
+        if $changed && [[ "$selection" != "*" ]]; then
+            if [[ -z "$selection" ]]; then
+                echo "No package changes since the last successful build."
+                exit 0
+            fi
+            mapfile -t packages <<< "$selection"
+            COLCON_ARGUMENTS+=(--packages-above-and-dependencies "${packages[@]}")
+        fi
+    fi
+    # A failed or partial build can change artifacts. Only publish a new
+    # baseline after colcon successfully completes a tracked selection.
+    rm -f "$state"
+
+    if command -v ccache >/dev/null && [[ " ${options[*]} " != *" --cmake-args "* ]]; then
+        export CCACHE_DIR="${CCACHE_DIR:-$PWD/build/.ccache}"
+        # CMake caches the compiler path, so configure the launcher explicitly
+        # even for build trees created before ccache was installed.
+        COLCON_ARGUMENTS+=(--cmake-args -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+    fi
+    if [[ -n "${KANGA_BUILD_JOBS:-}" ]]; then
+        COLCON_ARGUMENTS+=(--parallel-workers "$KANGA_BUILD_JOBS")
+    fi
 
     # 4. Build the workspace.
     echo "Building workspace with colcon..."
-    colcon "${COLCON_ARGUMENTS[@]}"
+    colcon "${COLCON_ARGUMENTS[@]}" "${options[@]}"
+    if [[ -s "$pending" ]]; then
+        mv "$pending" "$state"
+    fi
 
     echo
     echo "Build complete. Source the overlay with:"

@@ -47,6 +47,9 @@ jobs:
           find scripts -type f -name '*.bash' -print0 \
             | xargs -0 -r -n1 bash -n
 
+      - name: Test Docker shell and workspace build decisions
+        run: python3 -m unittest discover -s tests
+
       - name: Validate Docker Compose files
         shell: bash
         run: |

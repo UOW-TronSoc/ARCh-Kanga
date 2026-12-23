@@ -112,8 +112,48 @@ Core should be started through the agent while testing lifecycle ownership. A
 manually started physical or simulated Core stack is intentionally reported as
 `UNMANAGED` and will not be stopped by the agent.
 
-The shell helper checks the image build before starting. Docker reuses cached
-layers when `Dockerfile.dev` and the selected apt package list have not changed.
+### Development build controls
+
+With no arguments, the helper enters a running container immediately. Otherwise
+it compares the local image label against the Dockerfile, selected APT list,
+pip list and Compose build arguments. This check requires Python 3 on the host.
+Compose starts a matching stopped container, or recreates it if the runtime
+configuration changed. A compatible local image needs no registry lookup.
+Images built before this change lack the label and require one initial build.
+
+```bash
+./scripts/docker_shell.bash --rebuild  # run the build with layer and download caches
+./scripts/docker_shell.bash --clean    # bypass layers and use fresh download caches
+./scripts/docker_shell.bash --update   # refresh the tracked ROS digest and rebuild
+```
+
+Explicit builds can replace the running container. Stop active nodes first.
+`--clean` leaves existing caches and workspace files intact. `--update` writes
+the new digest to `docker/Dockerfile.dev` before building. Review that diff even
+if the build fails. It does not update APT or pip pins. The normal build uses
+BuildKit cache mounts for APT indexes, downloads and pip wheels.
+
+Inside the container, the default workspace build still runs incremental colcon.
+New shells source an existing overlay. In the shell that built it, run
+`source install/setup.bash` after the build.
+
+```bash
+./scripts/build_workspace.bash --changed
+./scripts/build_workspace.bash --packages-select kanga_core_drive
+./scripts/build_workspace.bash --packages-up-to kanga_core_drive
+KANGA_BUILD_JOBS=3 ./scripts/build_workspace.bash --refresh-deps
+```
+
+`--changed` compares package contents against the last successful default or
+changed build. It includes consumers and dependencies. A missing baseline,
+changed package set or custom build causes the next changed build to run
+in full. Run the default build after changing external files, toolchains or
+environment flags. Use `--refresh-deps` after updating rosdep rules. Otherwise
+rosdep runs when manifests, installed Debian packages, build script or simulation
+profile change. `KANGA_BUILD_JOBS` limits parallel packages. CMake compilations
+use ccache in `build/.ccache` unless you supply custom `--cmake-args`.
+
+
 `KANGA_SIM=none` uses `docker/apt-packages.nosim.txt` and tags `kanga-dev:humble-nosim`.
 Inside that image, `./scripts/build_workspace.bash` skips `kanga_sim` and
 `kanga_core_simulation`.

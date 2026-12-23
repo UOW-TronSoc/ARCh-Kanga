@@ -74,9 +74,10 @@ repository root:
 ./scripts/docker_shell.bash
 ```
 
-`docker_shell.bash` performs the Docker image build automatically when creating
-the runtime. It does not build the ROS workspace; run `build_workspace.bash`
-inside the container as shown below.
+`docker_shell.bash` reuses a compatible local image and builds only when image
+inputs change or the image is missing. See the
+[Docker build options](docs/install/docker.md#development-build-controls).
+Run `build_workspace.bash` inside the container to build the ROS workspace.
 
 On macOS or other hosts that cannot install Humble Gazebo binaries:
 

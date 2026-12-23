@@ -15,7 +15,7 @@ from typing import Any
 import yaml
 
 
-DEFAULT_DRIVETRAIN_PROFILE = "drivetrain_2025"
+DEFAULT_DRIVETRAIN_PROFILE = "drivetrain_2027"
 
 
 class DrivetrainProfileError(ValueError):

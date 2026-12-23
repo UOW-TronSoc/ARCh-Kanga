@@ -23,7 +23,7 @@ import yaml
 from .drivetrain_profile import DrivetrainProfile, load_drivetrain_profile
 
 
-DEFAULT_MOTOR_LIMITS = "core"
+DEFAULT_MOTOR_LIMITS = ""  # Resolve from the selected generation.
 
 _VELOCITY_FIELD = "motor_velocity_limit_tps"
 _ACCELERATION_FIELD = "motor_acceleration_limit_tps_s"
@@ -145,6 +145,9 @@ def load_effective_drivetrain_configuration(
 ) -> EffectiveDrivetrainConfiguration:
     """Return one validated parameter set for physical runtime consumers."""
     profile = load_drivetrain_profile(profile_reference)
+    if not motor_limits_reference:
+        from .core_model import resolve_model
+        motor_limits_reference = resolve_model(drivetrain_profile=profile.profile_id)["motor_limits"]
     motor_limits = load_motor_limits(motor_limits_reference, profile)
 
     # Copy before applying editable values.  The original profile object stays

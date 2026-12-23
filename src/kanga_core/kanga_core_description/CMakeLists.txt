@@ -10,6 +10,8 @@ install(DIRECTORY config launch meshes rviz urdf
   DESTINATION share/${PROJECT_NAME}
 )
 
+install(PROGRAMS scripts/inspect_drivetrain DESTINATION lib/${PROJECT_NAME})
+
 install(FILES README.md
   DESTINATION share/${PROJECT_NAME}
 )

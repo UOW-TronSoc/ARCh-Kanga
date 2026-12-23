@@ -25,7 +25,10 @@
         <geometry>
           <mesh filename="package://kanga_core_description/meshes/core_2027/${file}.${mesh_format}"/>
         </geometry>
-        <material name="${prefix}${file}"><color rgba="${rgba}"/></material>
+        <!-- Let RViz use each GLB's embedded material. STL has no colours. -->
+        <xacro:if value="${mesh_format == 'stl'}">
+          <material name="${prefix}${file}"><color rgba="${rgba}"/></material>
+        </xacro:if>
       </visual>
     </xacro:macro>
 

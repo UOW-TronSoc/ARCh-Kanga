@@ -21,6 +21,19 @@ maps it through the shared kinematics into `/core/suspension_joint_states`. Gaze
 `PassiveSuspensionSystem` still uses that kinematics library for physics
 constraint torques; it does not own the ROS joint-state topic.
 
+## Model selection
+
+The default `core_2027` uses an 8 kg chassis, two 4 kg suspension assemblies,
+a 0.5 kg differential and four 0.8 kg wheels. The inertia tensors scale with
+the assigned masses about their CAD centres. The resulting 19.7 kg gives
+48.31425 N nominal load per wheel with equal loading. The legacy model retains
+73 N. The 2027 differential axis slopes up 37°. Suspension feedback and physics
+still approximate the linkage using the earlier equations and ±30° shoulder
+limits, which exceed the CAD stops.
+
+For a headless legacy run use
+`ros2 launch kanga_sim core_simulation.launch.py gui:=false core_model:=core_2026`.
+
 ## Run
 
 Build and enter the development image, then build the workspace:

@@ -28,7 +28,9 @@ kinematics here.
 
 ## Functional status
 
-As of 2026-08-05, the current v1 drive-package scope is functionally complete
+The 2027 profile defaults to 70 TPS. Its physical limits have not been bench-validated.
+
+As of 2026-08-05, the legacy v1 drive-package scope was functionally complete
 and bench-validated on the rover. Commissioning, calibration, four-wheel state
 management, the 50:1 actuator conversion, joint feedback, direction handling,
 22 TPS limiting, uniform desaturation, command timeouts, `/drivestop`, and
@@ -72,8 +74,9 @@ Host must bring up `can_core` first. Then, inside the container (after build +
 ros2 launch kanga_core_drive drive.launch.py
 ```
 
-The optional `drivetrain_profile` argument defaults to `drivetrain_2025`. The
-separate `motor_limits` argument defaults to the validated editable `core`
+The optional `drivetrain_profile` argument defaults to `drivetrain_2027`. The
+separate `motor_limits` argument selects the matching editable `core_2027` (70 TPS)
+or legacy `core` (22 TPS)
 limits from `kanga_core_description`.
 
 `launch/drive.launch.py` keeps each wheel's ID, ROS namespace, URDF joint name,

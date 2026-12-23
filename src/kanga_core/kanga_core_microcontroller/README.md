@@ -281,11 +281,11 @@ node is unchanged whether the angle comes from CAN or from simulation.
 The linkage model clamps the differential bar (`beta`) to ±70°, solves the
 three-link closure equation using the drivetrain profile's L1/L2/L3 geometry
 and beta-zero theta reference, and returns
-the suspension displacement from the 30° physical reference. The returned
+the suspension displacement from the profile reference (31.46° for 2027). The returned
 suspension angle uses the opposite sign to physical `theta` and is limited to
 ±30°. The same solved angle is assigned to both suspension joints. The current
-values live in `kanga_core_description/config/drivetrains/drivetrain_2025.yaml`
-so a later drivetrain iteration can replace them in its own profile.
+values live in `kanga_core_description/config/drivetrains/drivetrain_2027.yaml`
+and keep the earlier linkage equations as an approximation for the angled rear differential.
 
 It publishes the three positions as `sensor_msgs/msg/JointState` on
 `/core/suspension_joint_states`. Replace the pure kinematics implementation when the

@@ -9,11 +9,11 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
-from kanga_core_description.drivetrain_profile import DEFAULT_DRIVETRAIN_PROFILE  # pyright: ignore[reportMissingImports]
+from kanga_core_description.core_model import select_launch_model  # pyright: ignore[reportMissingImports]
 from kanga_core_description.motor_limits import DEFAULT_MOTOR_LIMITS  # pyright: ignore[reportMissingImports]
 
 
@@ -54,8 +54,11 @@ def generate_launch_description():
                 description="Host SocketCAN interface used by the drive ODrives",
             ),
             DeclareLaunchArgument(
+                "core_model", default_value="", description="Core generation (default core_2027)"
+            ),
+            DeclareLaunchArgument(
                 "drivetrain_profile",
-                default_value=DEFAULT_DRIVETRAIN_PROFILE,
+                default_value="",
                 description="Core drivetrain profile from kanga_core_description",
             ),
             DeclareLaunchArgument(
@@ -63,6 +66,7 @@ def generate_launch_description():
                 default_value=DEFAULT_MOTOR_LIMITS,
                 description="Core operating-limit config id or YAML path",
             ),
+            OpaqueFunction(function=select_launch_model),
             drive,
             controller,
         ]

@@ -13,7 +13,8 @@ def test_rover_launch_composes_sensor_and_transform_pipeline() -> None:
 
     required_launches = {
         "socket_can_bridge.launch.xml",
-        "view_core_2026.launch.py",
+        "OpaqueFunction(function=select_launch_model)",
+        'LaunchConfiguration("model_launch")',
         "whs.launch.py",
         "drive.launch.py",
         "controller.launch.py",

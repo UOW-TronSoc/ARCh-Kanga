@@ -3,11 +3,9 @@
 # stripping the useful diagnostics and visualisation options from this file.
 """Compose the currently available physical Kanga core packages."""
 
-import os
-
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import (
     AnyLaunchDescriptionSource,
@@ -16,7 +14,7 @@ from launch.launch_description_sources import (
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 
-from kanga_core_description.drivetrain_profile import DEFAULT_DRIVETRAIN_PROFILE  # pyright: ignore[reportMissingImports]
+from kanga_core_description.core_model import select_launch_model  # pyright: ignore[reportMissingImports]
 from kanga_core_description.motor_limits import DEFAULT_MOTOR_LIMITS  # pyright: ignore[reportMissingImports]
 from kanga_core_microcontroller.core_frames import (  # pyright: ignore[reportMissingImports]
     DEFAULT_BODY_POSE_CHILD_FRAME,
@@ -29,7 +27,7 @@ def _include(package_name, launch_file, *, arguments=None, condition=None):
     package_share = get_package_share_directory(package_name)
     return IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(package_share, "launch", launch_file)
+            PathJoinSubstitution([package_share, "launch", launch_file])
         ),
         launch_arguments=(arguments or {}).items(),
         condition=condition,
@@ -64,12 +62,13 @@ def generate_launch_description():
 
     description = _include(
         "kanga_core_description",
-        "view_core_2026.launch.py",
+        LaunchConfiguration("model_launch"),
         arguments={
             "drivetrain_profile": drivetrain_profile,
             "use_joint_state_publisher": use_joint_state_publisher,
             "use_gui": use_gui,
             "use_rviz": use_rviz,
+            "rviz_fixed_frame": body_pose_parent_frame,
             "joint_state_sources": joint_state_sources,
         },
     )
@@ -156,8 +155,11 @@ def generate_launch_description():
                 description="Host SocketCAN interface used by the core ODrives",
             ),
             DeclareLaunchArgument(
+                "core_model", default_value="", description="Core generation (default core_2027)"
+            ),
+            DeclareLaunchArgument(
                 "drivetrain_profile",
-                default_value=DEFAULT_DRIVETRAIN_PROFILE,
+                default_value="",
                 description="Core drivetrain profile from kanga_core_description",
             ),
             DeclareLaunchArgument(
@@ -232,7 +234,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "use_rviz",
                 default_value="false",
-                description="Start RViz with the core_2026 configuration",
+                description="Start RViz with the selected Core configuration",
             ),
             DeclareLaunchArgument(
                 "use_onboard_control",
@@ -266,6 +268,7 @@ def generate_launch_description():
                     "arrives in ~20 ms bursts, so 0.05 avoids spurious timeouts."
                 ),
             ),
+            OpaqueFunction(function=select_launch_model),
             socketcan,
             description,
             whs,

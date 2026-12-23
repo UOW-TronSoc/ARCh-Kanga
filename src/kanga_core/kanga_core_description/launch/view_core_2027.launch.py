@@ -2,6 +2,8 @@
 
 from typing import List
 
+from kanga_core_description.core_model import resolve_model
+
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
@@ -18,6 +20,7 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
+    model = resolve_model("core_2027")
     drivetrain_profile = LaunchConfiguration("drivetrain_profile")
     use_joint_state_publisher = LaunchConfiguration("use_joint_state_publisher")
     use_gui = LaunchConfiguration("use_gui")
@@ -27,10 +30,10 @@ def generate_launch_description():
     )
 
     model_path = PathJoinSubstitution(
-        [FindPackageShare("kanga_core_description"), "urdf", "core_2027.urdf.xacro"]
+        [FindPackageShare("kanga_core_description"), "urdf", model["urdf"]]
     )
     rviz_config = PathJoinSubstitution(
-        [FindPackageShare("kanga_core_description"), "rviz", "core_2027.rviz"]
+        [FindPackageShare("kanga_core_description"), "rviz", model["rviz"]]
     )
     visualization_parameters = PathJoinSubstitution(
         [FindPackageShare("kanga_core_description"), "config", "visualization.yaml"]
@@ -51,7 +54,7 @@ def generate_launch_description():
         [
             DeclareLaunchArgument(
                 "drivetrain_profile",
-                default_value="drivetrain_2027",
+                default_value=model["drivetrain_profile"],
                 description="Physical drivetrain profile used by core_2027",
             ),
             DeclareLaunchArgument(
@@ -64,6 +67,7 @@ def generate_launch_description():
                 default_value="true",
                 description="Use sliders when the joint-state publisher is enabled",
             ),
+            DeclareLaunchArgument("rviz_fixed_frame", default_value="base_link"),
             DeclareLaunchArgument(
                 "use_rviz",
                 default_value="true",
@@ -127,7 +131,7 @@ def generate_launch_description():
                 package="rviz2",
                 executable="rviz2",
                 name="rviz2",
-                arguments=["-d", rviz_config],
+                arguments=["-d", rviz_config, "-f", LaunchConfiguration("rviz_fixed_frame")],
                 condition=IfCondition(use_rviz),
                 output="screen",
             ),

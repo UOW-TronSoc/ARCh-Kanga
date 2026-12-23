@@ -157,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_MOTOR_LIMITS,
         help=(
             "Operating-limit config id or YAML path "
-            f"(default: {DEFAULT_MOTOR_LIMITS})"
+            "(default: selected drivetrain operating limits)"
         ),
     )
     parser.add_argument(

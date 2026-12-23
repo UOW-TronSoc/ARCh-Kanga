@@ -4,11 +4,11 @@ on:
   pull_request:
     branches:
       - develop
-      - main
+      - nexus
   push:
     branches:
       - develop
-      - main
+      - nexus
 
 jobs:
   basic-repo-check:

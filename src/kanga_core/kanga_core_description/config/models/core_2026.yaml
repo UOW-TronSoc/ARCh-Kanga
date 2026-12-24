@@ -1,0 +1,5 @@
+drivetrain_profile: drivetrain_2025
+motor_limits: core
+urdf: core_2026.urdf.xacro
+rviz: core_2026.rviz
+simulation_urdf: core_2026_sim.urdf.xacro

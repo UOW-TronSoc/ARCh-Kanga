@@ -19,6 +19,8 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 import xacro
 
+from kanga_core_description.core_model import resolve_model
+
 
 def _as_bool(context, name: str) -> bool:
     return LaunchConfiguration(name).perform(context).strip().lower() in {
@@ -127,16 +129,26 @@ def _launch_setup(context):
         # every later launch. These are generated files and are safe to rebuild.
         cleared_heightmap_caches = _clear_ogre_heightmap_cache()
 
-    drivetrain_profile = LaunchConfiguration("drivetrain_profile").perform(context)
+    selected = resolve_model(
+        LaunchConfiguration("core_model").perform(context),
+        LaunchConfiguration("drivetrain_profile").perform(context),
+    )
+    drivetrain_profile = selected["drivetrain_profile"]
     surface_preset = LaunchConfiguration("surface_preset").perform(context)
-    model = xacro.process_file(
-        str(sim_share / "urdf" / "core_2026_sim.urdf.xacro"),
+    # Fortress needs STL meshes. RViz should see the same coloured visuals
+    # as the standalone viewer through robot_state_publisher.
+    simulation_model = xacro.process_file(
+        str(sim_share / "urdf" / selected["simulation_urdf"]),
         mappings={
             "drivetrain_profile": drivetrain_profile,
             "surface_preset": surface_preset,
         },
     ).toxml()
-    robot_description = ParameterValue(model, value_type=str)
+    visual_model = xacro.process_file(
+        str(description_share / "urdf" / selected["urdf"]),
+        mappings={"drivetrain_profile": drivetrain_profile},
+    ).toxml()
+    robot_description = ParameterValue(visual_model, value_type=str)
 
     gz_arguments = ["-v", "3"]
     if not _as_bool(context, "paused"):
@@ -202,11 +214,12 @@ def _launch_setup(context):
         package="ros_gz_sim",
         executable="create",
         name="spawn_kanga_core",
+        parameters=[{"simulation_model": ParameterValue(simulation_model, value_type=str)}],
         arguments=[
             "-name",
             "kanga_core",
-            "-topic",
-            "/robot_description",
+            "-param",
+            "simulation_model",
             "-x",
             LaunchConfiguration("spawn_x"),
             "-y",
@@ -233,6 +246,7 @@ def _launch_setup(context):
         ),
         launch_arguments={
             "drivetrain_profile": drivetrain_profile,
+            "motor_limits": LaunchConfiguration("motor_limits").perform(context) or selected["motor_limits"],
             "use_sim_time": "true",
         }.items(),
         condition=IfCondition(LaunchConfiguration("use_controller")),
@@ -272,7 +286,7 @@ def _launch_setup(context):
         package="rviz2",
         executable="rviz2",
         name="rviz2",
-        arguments=["-d", str(description_share / "rviz" / "core_2026.rviz")],
+        arguments=["-d", str(description_share / "rviz" / selected["rviz"])],
         parameters=[{"use_sim_time": True}],
         condition=IfCondition(LaunchConfiguration("use_rviz")),
         output="screen",
@@ -302,6 +316,8 @@ def _launch_setup(context):
 
 def generate_launch_description():
     arguments = [
+        DeclareLaunchArgument("core_model", default_value="", description="Core generation (default core_2027)"),
+        DeclareLaunchArgument("motor_limits", default_value="", description="Override operating limits"),
         DeclareLaunchArgument(
             "world",
             default_value="flat_core.sdf",
@@ -320,7 +336,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "drivetrain_profile",
-            default_value="drivetrain_2025",
+            default_value="",
             description="Shared physical drivetrain profile",
         ),
         DeclareLaunchArgument(

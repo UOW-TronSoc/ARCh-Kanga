@@ -91,3 +91,17 @@ def test_unknown_fields_are_rejected_as_likely_typos(tmp_path):
 
     with pytest.raises(MotorLimitsError, match="unknown motor-limit field"):
         load_motor_limits(limits_path, profile)
+
+
+def test_2027_operating_limits_and_legacy_ceiling(tmp_path):
+    profile = PROFILE.with_name("drivetrain_2027.yaml")
+    limits = ACTIVE_LIMITS.with_name("core_2027.yaml")
+    effective = load_effective_drivetrain_configuration(profile, limits)
+    assert effective.parameters["half_length"] == pytest.approx(0.3185)
+    assert effective.parameters["half_width"] == pytest.approx(0.2581)
+    assert effective.parameters["max_wheel_joint_velocity_rad_s"] == pytest.approx(8.79645943)
+    assert effective.motor_limits.hard_motor_velocity_limit_tps == 70
+    with pytest.raises(MotorLimitsError, match="exceeds"):
+        load_effective_drivetrain_configuration(PROFILE, limits)
+    with pytest.raises(MotorLimitsError, match="exceeds"):
+        load_motor_limits(_write_limits(tmp_path, "70.1", "80"), effective.profile)

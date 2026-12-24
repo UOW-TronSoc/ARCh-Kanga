@@ -36,7 +36,7 @@ visualization transform.
 `core.launch.py` is the development and testing entry point for the available
 core stack. It currently composes:
 
-- the `core_2026` description and `robot_state_publisher`;
+- the selected Core description (default `core_2027`) and `robot_state_publisher`;
 - the sole `kanga_whs` software motion-inhibit authority;
 - the physical ODrive stack;
 - the `/core/cmd_vel` wheel controller;
@@ -153,14 +153,14 @@ drive, feedback, and commissioning:
 
 ```bash
 ros2 launch kanga_core_bringup core_drive.launch.py \
-  drivetrain_profile:=drivetrain_2025 \
-  motor_limits:=core
+  core_model:=core_2027 \
+  motor_limits:=core_2027
 ```
 
 Add/select a new profile in `kanga_core_description` when the physical
 drivetrain changes; do not duplicate its dimensions, reduction, or motor TPS
 hard limits in consumer YAML files. Lower normal operating limits in
-`kanga_core_description/config/motor_limits/core.yaml`, then rebuild/relaunch
+`kanga_core_description/config/motor_limits/core_2027.yaml`, then rebuild/relaunch
 the core stack. Recommission affected motors when their saved ODrive limits
 must also change.
 

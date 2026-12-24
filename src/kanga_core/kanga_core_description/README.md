@@ -18,6 +18,35 @@ robot model.
 
 ## Core models
 
+### `core_2027` (default)
+
+The model files under `config/models/` pair each Core with its drivetrain,
+operating limits, description, RViz layout and simulation Xacro. Core bringup
+and simulation accept `core_model:=core_2026` for the previous generation.
+Selecting `drivetrain_profile:=drivetrain_2025` alone also selects that model.
+Conflicting model and profile arguments fail at launch.
+
+The 2027 visuals use the validated Kanga visualiser's optimised GLBs.
+Install Git LFS and run `git lfs pull` before building a fresh checkout.
+Fortress uses STL copies of the same triangles. Both descriptions use
+primitive collisions, including 125 mm radius wheels with 160 mm wide tyres.
+The 115 mm effective rolling radius belongs to the controller. The measured
+CAD axle spacing is 622.851 mm. The configured envelope and wheel diameter
+give a nominal 637 mm wheelbase for the controller.
+
+```bash
+ros2 run kanga_core_description inspect_drivetrain
+ros2 run kanga_core_description inspect_drivetrain --core-model core_2026
+ros2 launch kanga_core_description view_core_2027.launch.py
+ros2 launch kanga_core_description view_core_2027.launch.py use_gui:=false use_rviz:=false
+ros2 launch kanga_core_description rviz_core_2027.launch.py
+```
+
+The standalone viewer uses `base_link` so the model is visible without an IMU.
+The remote layout and simulation use `body_origin`. The inspection command
+reports single-axis command saturation thresholds using the grouser angle.
+Ground speed depends on wheel contact and slip.
+
 ### `core_2026`
 
 [`urdf/core_2026.urdf.xacro`](urdf/core_2026.urdf.xacro) is the standalone
@@ -145,8 +174,8 @@ is intentionally excluded.
 
 ## Drivetrain profiles
 
-[`config/drivetrains/drivetrain_2025.yaml`](config/drivetrains/drivetrain_2025.yaml)
-is the current profile (`2025 drivetrain design`). It records measured inputs,
+[`config/drivetrains/drivetrain_2027.yaml`](config/drivetrains/drivetrain_2027.yaml)
+is the current profile (`2027 drivetrain design`). It records measured inputs,
 not copies of consumer-specific derived values:
 
 - wheel diameter and width
@@ -174,7 +203,7 @@ Select a profile once at core bringup:
 
 ```bash
 ros2 launch kanga_core_bringup core_drive.launch.py \
-  drivetrain_profile:=drivetrain_2025
+  drivetrain_profile:=drivetrain_2027
 ```
 
 Selection is a launch-time hardware choice, not a live tuning parameter. Add a
@@ -184,11 +213,11 @@ into controller or drive YAML files.
 ## Editable motor limits
 
 The physical profile values are hard ceilings. Normal operating values live in
-[`config/motor_limits/core.yaml`](config/motor_limits/core.yaml) so an operator
+[`config/motor_limits/core_2027.yaml`](config/motor_limits/core_2027.yaml) so an operator
 can lower them without rewriting the rover's physical description. The initial
-values match the `drivetrain_2025` ceilings:
+values match the `drivetrain_2027` ceilings:
 
-- `motor_velocity_limit_tps: 22.0`
+- `motor_velocity_limit_tps: 70.0`
 - `motor_acceleration_limit_tps_s: 80.0`
 
 `load_effective_drivetrain_configuration()` validates both numbers as finite
@@ -201,7 +230,7 @@ requires a core relaunch; saving or calibrating a motor also writes the same
 validated limits to that ODrive. The factory baseline used by the future
 browser Restore Defaults action is under `config/defaults/motor_limits/`.
 
-## Migration provenance
+## 2026 migration provenance
 
 - Source repository: `https://github.com/UOW-TronSoc/ARCH2026-Kanga`
 - Source branch: `feat/arm-simulation`

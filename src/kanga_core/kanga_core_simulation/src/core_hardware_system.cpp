@@ -178,6 +178,11 @@ public:
     canonical_link_.EnableVelocityChecks(ecm);
     spawn_pose_ = gz::sim::worldPose(model_.Entity(), ecm);
 
+    if (!sdf->HasElement("wheel_velocity_limit_rad_s") ||
+      !sdf->HasElement("wheel_acceleration_limit_rad_s2"))
+    {
+      throw std::runtime_error("Missing drivetrain parameters in simulation description");
+    }
     const double timeout_s = sdf_value(sdf, "command_timeout_s", 0.5);
     publish_period_ = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
       std::chrono::duration<double>(1.0 / sdf_value(sdf, "publish_rate_hz", 50.0)));
@@ -189,8 +194,8 @@ public:
         sdf_value(sdf, "velocity_kd", 0.3),
         sdf_value(sdf, "integral_limit", 5.0),
         sdf_value(sdf, "torque_limit_nm", 120.0),
-        sdf_value(sdf, "wheel_velocity_limit_rad_s", 2.764601535),
-        sdf_value(sdf, "wheel_acceleration_limit_rad_s2", 10.05309649),
+        sdf->Get<double>("wheel_velocity_limit_rad_s"),
+        sdf->Get<double>("wheel_acceleration_limit_rad_s2"),
       });
 
     initialize_ros();

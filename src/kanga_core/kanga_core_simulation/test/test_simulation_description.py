@@ -104,3 +104,13 @@ def test_surface_presets_have_increasing_slip():
 def test_unknown_surface_is_rejected():
     with pytest.raises(xacro.XacroException):
         generate("water")
+
+
+def test_default_2027_simulation():
+    share = Path(get_package_share_directory("kanga_core_simulation"))
+    model = xacro.process_file(str(share / "urdf/core_2027_sim.urdf.xacro"))
+    root = ET.fromstring(model.toxml())
+    assert sum(float(m.get("value")) for m in root.findall(".//mass")) == pytest.approx(19.7)
+    assert not root.findall(".//collision/geometry/mesh")
+    assert float(root.findtext(".//wheel_normal_force")) == pytest.approx(48.31425)
+    assert float(root.findtext(".//wheel_velocity_limit_rad_s")) == pytest.approx(8.79645943)

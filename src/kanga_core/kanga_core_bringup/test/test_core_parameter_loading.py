@@ -137,6 +137,13 @@ class TestCoreParameterLoading(unittest.TestCase):
         )
         # Profile dictionary overrides the YAML file on the same node.
         self.assertEqual(
+            _double(self.node, "/core/wheel_actuator", "motor_velocity_limit_tps"), 70.0
+        )
+        self.assertAlmostEqual(
+            _double(self.node, "/core/wheel_command_mapper", "max_wheel_joint_velocity_rad_s"),
+            8.79645943,
+        )
+        self.assertEqual(
             _double(self.node, "/core/wheel_command_mapper", "grouser_angle_deg"),
             51.0,
         )
@@ -178,7 +185,7 @@ class TestCoreParameterLoading(unittest.TestCase):
                 "/core/suspension_joint_state_publisher",
                 "suspension_linkage_l1_mm",
             ),
-            545.5,
+            377.79236,
         )
         self.assertEqual(
             _double(self.node, "/core/body_pose_tf_broadcaster", "quaternion_norm_tolerance"),

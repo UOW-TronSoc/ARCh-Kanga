@@ -11,6 +11,15 @@ from typing import Callable, Optional
 MAX_LINEAR_MPS = float(os.environ.get("NEXUS_MAX_LINEAR_MPS", "0.3"))
 MAX_YAW_RAD_S = float(os.environ.get("NEXUS_MAX_YAW_RAD_S", "0.3"))
 WATCHDOG_SECONDS = 0.4
+OVERDRIVE_SCALE = 250.0  # Normal maximum sits at 40% of the extended track.
+
+
+def overdrive_limits(profile: dict) -> tuple[float, float]:
+    """Invert the controller's angled-grouser mix for straight travel and pure yaw."""
+    angle = math.radians(profile["grouser_angle_deg"])
+    rim_speed = profile["max_wheel_joint_velocity_rad_s"] * profile["effective_wheel_radius_m"]
+    lever = profile["half_length"] + profile["half_width"]
+    return rim_speed / math.tan(angle), rim_speed * math.cos(angle) / lever
 
 
 def speed_factor(scale_pct: float) -> float:
@@ -30,6 +39,7 @@ class MotionPublisher:
         self._scale = 0.0
         self._stamp: Optional[float] = None
         self._active = False
+        self._limits = (MAX_LINEAR_MPS, MAX_YAW_RAD_S)
         self._publisher = None
         self._sink: Optional[Callable[[float, float], None]] = None
 
@@ -42,6 +52,13 @@ class MotionPublisher:
     def attach(self, node: object) -> None:
         from geometry_msgs.msg import Twist
 
+        try:
+            from kanga_core_description.drivetrain_profile import load_drivetrain_profile
+
+            self._limits = overdrive_limits(load_drivetrain_profile("drivetrain_2027").parameters)
+        except (ImportError, LookupError, OSError, ValueError) as exc:
+            node.get_logger().warning(f"Overdrive unavailable, using normal limits: {exc}")
+
         self._publisher = node.create_publisher(Twist, "/core/cmd_vel", 10)
         node.create_timer(0.05, self.tick)
 
@@ -49,7 +66,7 @@ class MotionPublisher:
         with self._lock:
             self._x = max(-1.0, min(1.0, x))
             self._yaw = max(-1.0, min(1.0, yaw))
-            self._scale = max(0.0, min(100.0, scale))
+            self._scale = max(0.0, min(OVERDRIVE_SCALE, scale))
             self._stamp = time.monotonic()
 
     def zero_if_active(self) -> None:
@@ -77,8 +94,11 @@ class MotionPublisher:
                 self._publish(0.0, 0.0)
                 expired = True
             else:
-                factor = speed_factor(self._scale)
-                self._publish(self._x * factor * MAX_LINEAR_MPS, self._yaw * factor * MAX_YAW_RAD_S)
+                normal = speed_factor(self._scale)
+                extra = max(0.0, self._scale - 100.0) / (OVERDRIVE_SCALE - 100.0)
+                linear = MAX_LINEAR_MPS * normal + extra * (self._limits[0] - MAX_LINEAR_MPS)
+                yaw = MAX_YAW_RAD_S * normal + extra * (self._limits[1] - MAX_YAW_RAD_S)
+                self._publish(self._x * linear, self._yaw * yaw)
                 self._active = True
         if expired and self._on_expire is not None:
             self._on_expire()

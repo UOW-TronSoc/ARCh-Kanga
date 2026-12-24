@@ -1,7 +1,8 @@
 import asyncio
+import math
 
 from nexus_server.control import TRANSFER_BUSY, ControlHub
-from nexus_server.drive_motion import MotionPublisher
+from nexus_server.drive_motion import MotionPublisher, overdrive_limits
 from nexus_server.drive_motion import speed_factor
 from nexus_server.drivestop import DrivestopStore
 from test_stage3 import FakeSocket, FakeWhs
@@ -28,6 +29,32 @@ def test_speed_curve_reaches_full_at_ninety_percent():
     assert speed_factor(45) == 0.5
     assert speed_factor(90) == 1
     assert speed_factor(100) == 1
+
+
+def test_overdrive_matches_2027_motor_limit_and_returns_to_normal():
+    motion = MotionPublisher()
+    frames = []
+    motion.set_sink(lambda x, yaw: frames.append((x, yaw)))
+    motion._limits = overdrive_limits({
+        "grouser_angle_deg": 51.0,
+        "max_wheel_joint_velocity_rad_s": 70 * math.tau / 50,
+        "effective_wheel_radius_m": 0.115,
+        "half_length": 0.3185,
+        "half_width": 0.2581,
+    })
+    for scale in (100, 175, 250, 300, 100):
+        motion.command(1, -1, scale)
+        motion.tick()
+    normal, mid, full, capped, reset = frames
+    assert reset == normal
+    assert capped == full
+    assert normal[0] < mid[0] < full[0]
+    assert normal[1] > mid[1] > full[1]
+    # Apply each pure-axis command through the wheel mapper independently.
+    angle = math.radians(51)
+    conversion = 50 / (math.tau * 0.115 * math.cos(angle))
+    assert math.isclose(full[0] * math.sin(angle) * conversion, 70)
+    assert math.isclose(-full[1] * 0.5766 * conversion, 70)
 
 
 def test_arm_from_idle_waits_for_observed_closed_loop_and_publishes_no_motion():

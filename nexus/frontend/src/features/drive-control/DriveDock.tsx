@@ -18,7 +18,9 @@ export function DriveControlPanel() {
   const service = useAppDataService();
   const control = useAppSnapshot().control;
   const { gamepad } = useOperatorInput();
-  const [overdrive, setOverdrive] = useState(false);
+  const [overdrive, setOverdrive] = useState(drive.speedLimitPercent > NORMAL_MAX);
+  const scale = overdrive ? OVERDRIVE_MAX / NORMAL_MAX : 1;
+  const sliderPercent = Math.round(drive.speedLimitPercent / scale);
   const [confirmingRelease, setConfirmingRelease] = useState(false);
   const [confirmingTake, setConfirmingTake] = useState(false);
   const criticalFault = safety.faults.some((fault) => fault.severity === 'critical');
@@ -48,10 +50,17 @@ export function DriveControlPanel() {
 
         <div className={styles.speed}>
           <label htmlFor="speed-limit">Max Speed</label>
-          <b className={styles.speedValue}>{drive.speedLimitPercent}%</b>
+          <b className={styles.speedValue}>{sliderPercent}%</b>
           <span className={styles.overdriveLabel}>Overdrive</span>
-          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={overdrive ? OVERDRIVE_MAX : NORMAL_MAX} step="10" value={Math.min(drive.speedLimitPercent, overdrive ? OVERDRIVE_MAX : NORMAL_MAX)} onChange={(event) => drive.setSpeedLimit(Number(event.target.value))} />
-          <input className={styles.overdriveCheck} type="checkbox" aria-label="Overdrive" checked={overdrive} onChange={(event) => setOverdrive(event.target.checked)} />
+          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={NORMAL_MAX}
+            step={10 / scale} value={sliderPercent}
+            onChange={(event) => drive.setSpeedLimit(Number(event.target.value) * scale)} />
+          <input className={styles.overdriveCheck} type="checkbox" aria-label="Overdrive" checked={overdrive} onChange={(event) => {
+            if (!event.target.checked && drive.speedLimitPercent > NORMAL_MAX) {
+              drive.setSpeedLimit(NORMAL_MAX);
+            }
+            setOverdrive(event.target.checked);
+          }} />
         </div>
 
         <button className={stopState === 'Asserted' ? styles.dangerButton : styles.safe} disabled={stopState === 'Asserted' && !releaseAllowed} onClick={() => {

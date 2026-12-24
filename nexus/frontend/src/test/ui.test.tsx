@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
@@ -102,6 +102,22 @@ describe('Kanga operator shell', () => {
     expect(screen.getByText('Rover')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Main view: Rover model' })).toBeVisible();
     expect(screen.getByRole('slider', { name: 'Speed limit' })).toHaveValue('60');
+  });
+
+  it('clamps the drive command when leaving overdrive', async () => {
+    const { service } = renderShell();
+    const toggle = screen.getByRole('checkbox', { name: 'Overdrive' });
+    const slider = screen.getByRole('slider', { name: 'Speed limit' });
+    await userEvent.click(toggle);
+    expect(slider).toHaveValue('24');
+    expect(service.getSnapshot().drive.speedLimitPercent).toBe(60);
+    fireEvent.change(slider, { target: { value: '100' } });
+    expect(service.getSnapshot().drive.speedLimitPercent).toBe(250);
+    await userEvent.click(toggle);
+    expect(slider).toHaveValue('100');
+    expect(service.getSnapshot().drive.speedLimitPercent).toBe(100);
+    await userEvent.click(toggle);
+    expect(slider).toHaveValue('40');
   });
 
   it('hides the drive panel outside Rover while keeping drivestop shortcuts global', async () => {

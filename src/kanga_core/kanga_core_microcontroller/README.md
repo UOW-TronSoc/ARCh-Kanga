@@ -278,16 +278,39 @@ The interface must already be up at the ESP32 bit rate (250 kbit/s):
 calibration, and ESP32 CAN transport are owned by `core_can_bridge`, so this
 node is unchanged whether the angle comes from CAN or from simulation.
 
-The linkage model clamps the differential bar (`beta`) to ±70°, solves the
-three-link closure equation using the drivetrain profile's L1/L2/L3 geometry
-and beta-zero theta reference, and returns
-the suspension displacement from the profile reference (31.46° for 2027). The returned
-suspension angle uses the opposite sign to physical `theta` and is limited to
-±30°. The same solved angle is assigned to both suspension joints. The current
-values live in `kanga_core_description/config/drivetrains/drivetrain_2027.yaml`
-and keep the earlier linkage equations as an approximation for the angled rear differential.
+### 2027 RSSR geometry
 
-It publishes the three positions as `sensor_msgs/msg/JointState` on
+Each side is a revolute–spherical–spherical–revolute linkage. The encoder
+measures bar rotation β about the URDF axis (cos 37°, 0, sin 37°).
+Zero is the level bar. Positive β raises the left bar end. Shoulder readings
+are **joint displacements** about the mirrored URDF axes (left −Y, right +Y).
+
+In millimetres, the profile uses shoulder radius L1 = 365.555, ball-to-ball
+rod length L2 = 239.277, bar half-span L3 = 139.338 and rearward pivot
+spacing d = 456.174. The arm depression θ₀ is 31.466° − 0.110° = 31.356°
+relative to horizontal. The nominal rod has zero lateral offset. Its neutral
+closure gives pivot height difference h ≈ 0.871 mm, consistent with the
+rounded drawing dimensions (191.091 − 190.216 mm).
+
+For side s = +1 (left) or −1 (right), use rearward, outward and upward
+coordinates relative to the shoulder axis at the rod attachment plane.
+With α = 37°, the upper ball is at
+
+```text
+x = d + s L3 sin(α) sin(β)
+y = L3 (cos(β) − 1)
+z = h + s L3 cos(α) sin(β)
+θ = θ₀ + s q
+(x − L1 cos θ)² + y² + (z + L1 sin θ)² = L2²
+```
+
+Solve on the below-pivot branch for each q. Positive 30° input gives
+approximately −11.34° left and −10.82° right. The first CAD shoulder
+stop limits bar travel to approximately ±43.12°. This is a model estimate.
+Check zero, polarity and stops on hardware before commissioning. The 2025
+profile retains the original common shoulder angle and ±70° bar travel.
+
+The publisher sends the three positions as `sensor_msgs/msg/JointState` on
 `/core/suspension_joint_states`. Replace the pure kinematics implementation when the
 linkage geometry changes; the ROS node boundary can remain unchanged.
 While waiting for the first valid encoder angle after launch, it publishes all

@@ -39,6 +39,71 @@ LinearSuspensionKinematics::LinearSuspensionKinematics(
   if (!std::isfinite(geometry_.theta_at_beta_zero_rad)) {
     throw std::invalid_argument("theta_at_beta_zero_rad must be finite");
   }
+  if (!std::isfinite(geometry_.pivot_spacing_mm) || geometry_.pivot_spacing_mm < 0 ||
+    !std::isfinite(geometry_.axis_pitch_rad))
+  {
+    throw std::invalid_argument("invalid RSSR pivot geometry");
+  }
+  if (spatial()) {
+    // Neutral rod is in the sagittal plane. Recover the small pivot height
+    // offset from the exact rod length rather than rounded drawing projections.
+    const auto & g = geometry_;
+    const double dx = g.pivot_spacing_mm - g.l1_mm * std::cos(g.theta_at_beta_zero_rad);
+    if (std::abs(dx) >= g.l2_mm) {
+      throw std::invalid_argument("RSSR rod cannot reach the neutral mount");
+    }
+    height_mm_ = std::sqrt(g.l2_mm * g.l2_mm - dx * dx) -
+      g.l1_mm * std::sin(g.theta_at_beta_zero_rad);
+    arm_angle(diff_bar_limit_rad_);
+    arm_angle(-diff_bar_limit_rad_);
+  }
+}
+
+// Left half of the spatial RSSR. Coordinates are rearward, lateral and up,
+// relative to the shoulder axis at the lower ball joint's lateral station.
+// Rodrigues rotation of the bar end about (cos(pitch), 0, sin(pitch))
+// in ROS axes gives the upper ball centre below.
+double LinearSuspensionKinematics::arm_angle(const double beta) const
+{
+  const auto & g = geometry_;
+  const double swing = g.l3_mm * std::sin(beta);
+  const double x = g.pivot_spacing_mm + swing * std::sin(g.axis_pitch_rad);
+  const double y = g.l3_mm * (std::cos(beta) - 1.0);
+  const double z = height_mm_ + swing * std::cos(g.axis_pitch_rad);
+
+  // |(x,y,z) - (L1 cos(theta),0,-L1 sin(theta))| = L2.
+  // Choose the below-pivot assembly branch continuous through neutral.
+  const double radius = std::hypot(x, z);
+  const double c = (radius * radius + y * y + g.l1_mm * g.l1_mm - g.l2_mm * g.l2_mm) /
+    (2.0 * g.l1_mm * radius);
+  if (!std::isfinite(c) || std::abs(c) > 1.0 + kAcosTolerance) {
+    throw std::domain_error("RSSR linkage cannot close");
+  }
+  return std::acos(std::clamp(c, -1.0, 1.0)) - std::atan2(z, x) -
+         g.theta_at_beta_zero_rad;
+}
+
+// Both joint coordinates decrease with beta on the CAD travel interval.
+// Invert their sum, giving both measured shoulders equal weight even when
+// compliance prevents the two rods from closing simultaneously.
+double LinearSuspensionKinematics::estimate_diff_bar_angle(
+  const double left_rad, const double right_rad) const
+{
+  if (!spatial() || !std::isfinite(left_rad) || !std::isfinite(right_rad)) {
+    throw std::invalid_argument("expected two finite RSSR shoulder angles");
+  }
+  double low = -diff_bar_limit_rad_;
+  double high = diff_bar_limit_rad_;
+  for (int i = 0; i < 36; ++i) {
+    const double beta = (low + high) / 2;
+    const auto q = map_diff_bar_angle(beta);
+    if (q.left_suspension_rad + q.right_suspension_rad > left_rad + right_rad) {
+      low = beta;
+    } else {
+      high = beta;
+    }
+  }
+  return (low + high) / 2;
 }
 
 SuspensionJointPositions LinearSuspensionKinematics::map_diff_bar_angle(
@@ -52,6 +117,11 @@ SuspensionJointPositions LinearSuspensionKinematics::map_diff_bar_angle(
   const double beta = std::clamp(
     diff_bar_angle_rad, -diff_bar_limit_rad_, diff_bar_limit_rad_);
   const bool diff_bar_was_clamped = beta != diff_bar_angle_rad;
+
+  if (spatial()) {
+    // Reflection reverses both the bar input and the shoulder joint axis.
+    return {beta, arm_angle(beta), -arm_angle(-beta), diff_bar_was_clamped};
+  }
 
   // The 3-D linkage closure equation reduces to
   //   p*cos(theta) + q*sin(theta) + r = 0
@@ -114,7 +184,7 @@ SuspensionJointPositions LinearSuspensionKinematics::map_diff_bar_angle(
   };
 }
 
-double LinearSuspensionKinematics::suspension_angle_derivative(
+ShoulderSlopes LinearSuspensionKinematics::shoulder_slopes(
   const double diff_bar_angle_rad) const
 {
   if (!std::isfinite(diff_bar_angle_rad)) {
@@ -129,15 +199,13 @@ double LinearSuspensionKinematics::suspension_angle_derivative(
     diff_bar_angle_rad, -diff_bar_limit_rad_, diff_bar_limit_rad_);
   const double beta_lower = std::max(-diff_bar_limit_rad_, beta - kDerivativeStepRad);
   const double beta_upper = std::min(diff_bar_limit_rad_, beta + kDerivativeStepRad);
-  if (beta_upper <= beta_lower) {
-    return 0.0;
-  }
-
-  const double suspension_lower =
-    map_diff_bar_angle(beta_lower).left_suspension_rad;
-  const double suspension_upper =
-    map_diff_bar_angle(beta_upper).left_suspension_rad;
-  return (suspension_upper - suspension_lower) / (beta_upper - beta_lower);
+  const auto lower = map_diff_bar_angle(beta_lower);
+  const auto upper = map_diff_bar_angle(beta_upper);
+  const double step = beta_upper - beta_lower;
+  return {
+    (upper.left_suspension_rad - lower.left_suspension_rad) / step,
+    (upper.right_suspension_rad - lower.right_suspension_rad) / step,
+  };
 }
 
 }  // namespace kanga_core_microcontroller

@@ -30,6 +30,7 @@
   <xacro:core_2027
     prefix="$(arg prefix)"
     drivetrain_profile="$(arg drivetrain_profile)"
+    diff_bar_limit_rad="${drivetrain_config.suspension_geometry.diff_bar_limit_rad}"
     wheel_joint_effort_limit_nm="${drivetrain_config.drivetrain.wheel_joint_effort_limit_nm}"
     wheel_joint_velocity_limit_rad_s="${drivetrain_config.drivetrain.motor_velocity_limit_tps * 2.0 * pi / drivetrain_config.drivetrain.motor_revolutions_per_wheel_revolution}"
   />

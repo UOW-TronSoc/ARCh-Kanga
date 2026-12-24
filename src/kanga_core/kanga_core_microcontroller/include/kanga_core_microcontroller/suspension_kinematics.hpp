@@ -17,6 +17,15 @@ struct SuspensionLinkageGeometry
   double l2_mm;
   double l3_mm;
   double theta_at_beta_zero_rad;
+  // Zero spacing selects the legacy 2025 linkage.
+  double pivot_spacing_mm{0.0};
+  double axis_pitch_rad{0.0};
+};
+
+struct ShoulderSlopes
+{
+  double left;
+  double right;
 };
 
 class LinearSuspensionKinematics
@@ -29,12 +38,13 @@ public:
 
   SuspensionJointPositions map_diff_bar_angle(double diff_bar_angle_rad) const;
 
-  // Derivative of either suspension-joint angle with respect to differential-
-  // bar angle. The passive simulation uses this Jacobian to apply the equal
-  // and opposite generalized reaction at the differential bar.
-  double suspension_angle_derivative(double diff_bar_angle_rad) const;
+  ShoulderSlopes shoulder_slopes(double beta) const;
+  double estimate_diff_bar_angle(double left_rad, double right_rad) const;
+  bool spatial() const {return geometry_.pivot_spacing_mm > 0.0;}
 
 private:
+  double arm_angle(double beta) const;
+  double height_mm_{0.0};
   double diff_bar_limit_rad_;
   double suspension_limit_rad_;
   SuspensionLinkageGeometry geometry_;

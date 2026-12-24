@@ -166,7 +166,7 @@ TEST(SuspensionKinematics, RejectsInvalidConfigurationAndInput)
   const kanga_core_microcontroller::LinearSuspensionKinematics kinematics(
     kDiffBarLimitRad, kSuspensionLimitRad, k2025Geometry);
   EXPECT_THROW(kinematics.map_diff_bar_angle(NAN), std::invalid_argument);
-  EXPECT_THROW(kinematics.suspension_angle_derivative(NAN), std::invalid_argument);
+  EXPECT_THROW(kinematics.shoulder_slopes(NAN).left, std::invalid_argument);
 }
 
 TEST(SuspensionKinematics, DerivativeMatchesTheClosureMapping)
@@ -182,11 +182,48 @@ TEST(SuspensionKinematics, DerivativeMatchesTheClosureMapping)
       kinematics.map_diff_bar_angle(beta - reference_step).left_suspension_rad) /
       (2.0 * reference_step);
     EXPECT_NEAR(
-      kinematics.suspension_angle_derivative(beta), finite_difference, 1e-6);
+      kinematics.shoulder_slopes(beta).left, finite_difference, 1e-6);
   }
 
   EXPECT_TRUE(std::isfinite(
-      kinematics.suspension_angle_derivative(kDiffBarLimitRad)));
+      kinematics.shoulder_slopes(kDiffBarLimitRad).left));
 }
 
 }  // namespace
+
+TEST(SpatialSuspension, BothRodsCloseAndEncoderRoundTrips)
+{
+  const double limit = degrees_to_radians(43.12);
+  const double pitch = degrees_to_radians(37);
+  const double neutral = degrees_to_radians(31.356);
+  const kanga_core_microcontroller::LinearSuspensionKinematics linkage(
+    limit, kSuspensionLimitRad, {365.555, 239.277, 139.338, neutral, 456.174, pitch});
+
+  for (int i = -100; i <= 100; ++i) {
+    const double beta = i * limit / 100;
+    const auto q = linkage.map_diff_bar_angle(beta);
+    EXPECT_NEAR(
+      linkage.estimate_diff_bar_angle(q.left_suspension_rad, q.right_suspension_rad),
+      beta, 1e-9);
+    for (const int side : {-1, 1}) {
+      const double angle = side > 0 ? q.left_suspension_rad : q.right_suspension_rad;
+      EXPECT_GE(side * angle, -0.280998);
+      EXPECT_LE(side * angle, 0.349066);
+      const double theta = neutral + side * angle;
+      // Independent check using the rounded pivot heights from the drawing.
+      const double x = 456.174 + side * 139.338 * std::sin(pitch) * std::sin(beta) -
+        365.555 * std::cos(theta);
+      const double y = side * 139.338 * (std::cos(beta) - 1);
+      const double z = 191.091 - 190.216 + side * 139.338 * std::cos(pitch) *
+        std::sin(beta) + 365.555 * std::sin(theta);
+      EXPECT_NEAR(std::hypot(x, y, z), 239.277, 0.005);
+    }
+  }
+  const auto q = linkage.map_diff_bar_angle(degrees_to_radians(30));
+  EXPECT_NEAR(q.left_suspension_rad, -0.19789456, 1e-7);
+  EXPECT_NEAR(q.right_suspension_rad, -0.18887083, 1e-7);
+  EXPECT_TRUE(linkage.map_diff_bar_angle(1.0).input_was_clamped);
+  EXPECT_NEAR(linkage.estimate_diff_bar_angle(-0.4, -0.4), limit, 1e-9);
+  EXPECT_NEAR(linkage.estimate_diff_bar_angle(0.1, -0.1), 0.0, 1e-9);
+  EXPECT_THROW(linkage.estimate_diff_bar_angle(NAN, 0), std::invalid_argument);
+}

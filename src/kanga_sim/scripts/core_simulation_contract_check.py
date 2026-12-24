@@ -284,13 +284,10 @@ def run_checks(node: ContractCheck) -> None:
     assert len(node.suspension_message.position) == 3
     assert node.diff_bar_message is not None
     # Gazebo only publishes the encoder angle; kinematics owns the joint states.
-    assert abs(
-        node.suspension_message.position[1] - node.suspension_message.position[2]
-    ) < 1e-9
-    if abs(node.diff_bar_message.data) <= 1.2217304763960306 + 1e-9:
-        assert abs(
-            node.suspension_message.position[0] - node.diff_bar_message.data
-        ) < 1e-6
+    assert math.isclose(node.suspension_message.position[0], node.diff_bar_message.data, abs_tol=1e-6)
+    assert all(math.isfinite(value) for value in node.suspension_message.position)
+    assert abs(node.suspension_message.position[0]) <= math.radians(70) + 1e-9
+    assert max(map(abs, node.suspension_message.position[1:])) <= math.radians(30) + 1e-9
     suspension_publishers = [
         endpoint.node_name
         for endpoint in node.get_publishers_info_by_topic("/core/suspension_joint_states")

@@ -1,3 +1,5 @@
+#include "suspension_config.hpp"
+#include <optional>
 #include "kanga_core_simulation/drive_simulation.hpp"
 
 #include <algorithm>
@@ -159,16 +161,20 @@ public:
       wheel_joints_[index].EnablePositionCheck(ecm);
       wheel_joints_[index].EnableVelocityCheck(ecm);
     }
-    {
-      const auto joint_entity = model_.JointByName(ecm, kDiffBarJointName);
-      diff_bar_joint_ = gz::sim::Joint(joint_entity);
-      if (!diff_bar_joint_.Valid(ecm)) {
-        throw std::runtime_error(
-                std::string("CoreHardwareSystem cannot find ") +
-                kDiffBarJointName);
-      }
-      diff_bar_joint_.EnablePositionCheck(ecm);
-      diff_bar_joint_.EnableVelocityCheck(ecm);
+    linkage_.emplace(suspension_kinematics(sdf));
+    const auto observe = [&](const char * name) {
+        gz::sim::Joint joint(model_.JointByName(ecm, name));
+        if (!joint.Valid(ecm)) {
+          throw std::runtime_error(std::string("CoreHardwareSystem cannot find ") + name);
+        }
+        joint.EnablePositionCheck(ecm);
+        return joint;
+      };
+    if (linkage_->spatial()) {
+      left_ = observe("left_suspension_joint");
+      right_ = observe("right_suspension_joint");
+    } else {
+      diff_bar_joint_ = observe(kDiffBarJointName);
     }
 
     canonical_link_ = gz::sim::Link(model_.CanonicalLink(ecm));
@@ -418,15 +424,23 @@ private:
     }
     wheel_state_publisher_->publish(wheel_state);
 
-    double diff_bar_position = 0.0;
-    double diff_bar_velocity = 0.0;
-    if (!joint_state(
-        diff_bar_joint_, ecm, diff_bar_position, diff_bar_velocity))
-    {
-      return;
-    }
     std_msgs::msg::Float64 diff_bar_angle;
-    diff_bar_angle.data = diff_bar_position;
+    if (linkage_->spatial()) {
+      const auto left = left_.Position(ecm);
+      const auto right = right_.Position(ecm);
+      if (!left || !right || left->empty() || right->empty() ||
+        !std::isfinite(left->front()) || !std::isfinite(right->front()))
+      {
+        return;
+      }
+      diff_bar_angle.data = linkage_->estimate_diff_bar_angle(left->front(), right->front());
+    } else {
+      const auto position = diff_bar_joint_.Position(ecm);
+      if (!position || position->empty() || !std::isfinite(position->front())) {
+        return;
+      }
+      diff_bar_angle.data = position->front();
+    }
     diff_bar_publisher_->publish(diff_bar_angle);
   }
 
@@ -495,6 +509,9 @@ private:
     gz::sim::Joint{gz::sim::kNullEntity},
     gz::sim::Joint{gz::sim::kNullEntity},
   };
+  std::optional<kanga_core_microcontroller::LinearSuspensionKinematics> linkage_;
+  gz::sim::Joint left_{gz::sim::kNullEntity};
+  gz::sim::Joint right_{gz::sim::kNullEntity};
   gz::sim::Joint diff_bar_joint_{gz::sim::kNullEntity};
   gz::math::Pose3d spawn_pose_{};
 

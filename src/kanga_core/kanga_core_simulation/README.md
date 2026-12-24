@@ -27,9 +27,13 @@ The default `core_2027` uses an 8 kg chassis, two 4 kg suspension assemblies,
 a 0.5 kg differential and four 0.8 kg wheels. The inertia tensors scale with
 the assigned masses about their CAD centres. The resulting 19.7 kg gives
 48.31425 N nominal load per wheel with equal loading. The legacy model retains
-73 N. The 2027 differential axis slopes up 37°. Suspension feedback and physics
-still approximate the linkage using the earlier equations and ±30° shoulder
-limits, which exceed the CAD stops.
+73 N. For 2027 the hardware plugin reads both actual shoulder positions
+and bisects the monotonic sum of the two RSSR outputs over ±43.12°.
+This produces one encoder estimate even when compliance makes the measured
+angles inconsistent. ROS reconstructs both angles from that single estimate.
+The dynamic bar remains part of the passive constraint, with independent
+left and right derivatives for damping and reaction torque. See the
+[RSSR geometry](../kanga_core_microcontroller/README.md#2027-rssr-geometry).
 
 For a headless legacy run use
 `ros2 launch kanga_sim core_simulation.launch.py gui:=false core_model:=core_2026`.
@@ -96,7 +100,7 @@ ros2 run kanga_sim core_simulation_contract_check
 | Services | `/core/drive_manager/calibrate_{fl,bl,br,fr}` (`std_srvs/Trigger`) | Successful no-op; simulation needs no calibration |
 | Output | `/core/wheel_joint_states` (`sensor_msgs/JointState`) | Actual Gazebo positions/velocities in FL, BL, BR, FR order at 50 Hz |
 | Output | `/core/suspension_joint_states` (`sensor_msgs/JointState`) | Produced by `suspension_joint_state_publisher` from `/core/diff_bar_angle` |
-| Output | `/core/diff_bar_angle` (`std_msgs/Float64`) | Actual Gazebo differential-bar joint angle |
+| Output | `/core/diff_bar_angle` (`std_msgs/Float64`) | Shoulder-derived encoder (2027) or direct bar angle (2026) |
 | Output | `/core/body/pose`, `/core/body/twist` | IMU-contract stand-in: orientation and angular velocity only; translation/linear marked unavailable |
 | Output | `/core/odom` | Privileged Gazebo ground truth for diagnostics; not used for visualization TF |
 | Shared | `/joint_states`, `/robot_description`, `/tf`, `/tf_static` | Aggregator, `robot_state_publisher`, and `body_pose_tf_broadcaster` (`body_origin -> base_link`) |
@@ -129,7 +133,7 @@ scales all three reactions together, preserving virtual-work balance. It never
 writes joint positions, has no centring spring, and does not publish ROS
 suspension joint states.
 
-The canonical limits remain +/-70 degrees on the differential bar and +/-30
+The legacy limits remain +/-70 degrees on the differential bar and +/-30
 degrees on both suspension pivots. Starting gains, damping, bearing losses, and
 torque caps live in `config/core_simulation.yaml`; tune them against the closure
 targets of less than 1 degree steady-state and 3 degrees transient error.

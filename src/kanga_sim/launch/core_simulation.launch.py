@@ -111,8 +111,11 @@ def _launch_setup(context):
         world, LaunchConfiguration("spawn_z").perform(context)
     )
 
-    world_text = world.read_text()
-    has_heightmap = "<heightmap>" in world_text
+    world_element = ET.parse(world).getroot().find("world")
+    if world_element is None or not world_element.get("name"):
+        raise RuntimeError(f"Gazebo world has no name: {world}")
+    world_name = world_element.attrib["name"]
+    has_heightmap = world_element.find(".//heightmap") is not None
     render_engine = LaunchConfiguration("render_engine").perform(context)
     if render_engine == "auto":
         # Fortress Ogre2 crashes while compiling the NVIDIA heightmap terrain
@@ -216,6 +219,8 @@ def _launch_setup(context):
         name="spawn_kanga_core",
         parameters=[{"simulation_model": ParameterValue(simulation_model, value_type=str)}],
         arguments=[
+            "-world",
+            world_name,
             "-name",
             "kanga_core",
             "-param",

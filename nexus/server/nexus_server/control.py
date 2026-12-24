@@ -47,10 +47,27 @@ class ControlHub:
     def holder(self) -> Optional[object]:
         return self._holder
 
+    async def watch_mapper(self) -> None:
+        while True:
+            await asyncio.sleep(2.0)
+            if self._clients:
+                await self._sync_limits()
+
+    async def _sync_limits(self) -> None:
+        # A quick restart can replace the mapper without a discovery gap.
+        # Keep the last range while offline and never rescale an armed drive.
+        if self._armed is not None or self._commissioning_gate.locked():
+            return
+        async with self._commissioning_gate:
+            previous = self._motion.max_percent
+            ready = await self._motion.refresh_limits()
+        if ready and self._motion.max_percent != previous:
+            for client in tuple(self._clients):
+                await self._send(client)
+
     async def connect(self, websocket: object) -> None:
         await websocket.accept()
-        if self._armed is None:
-            await self._motion.refresh_limits()
+        await self._sync_limits()
         self._clients.add(websocket)
         await self._send(websocket)
 

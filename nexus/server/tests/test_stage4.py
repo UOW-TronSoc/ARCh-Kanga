@@ -1,5 +1,6 @@
 import asyncio
 import math
+from unittest.mock import AsyncMock
 
 from nexus_server.control import TRANSFER_BUSY, ControlHub
 from nexus_server.drive_motion import MotionPublisher, overdrive_limits
@@ -23,14 +24,48 @@ def _ready(stopped: bool = False, closed_loop: bool | None = False):
     return hub, store
 
 
+def test_mapper_discovery_updates_open_tabs_before_arming_and_after_restart():
+    async def scenario():
+        hub, _ = _ready(stopped=True)
+        first, second = FakeSocket(), FakeSocket()
+        motion = hub._motion
+        await hub.connect(first)
+        await hub.connect(second)
+        await hub.handle(first, {"type": "take"})
+        responses = iter([None, 30, 30, 20])
+
+        async def read_limits():
+            normal = next(responses)
+            if normal is None:
+                return False
+            motion._normal_fraction = normal / 70
+            return True
+
+        motion.refresh_limits = read_limits
+        await hub._sync_limits()
+        assert first.messages[-1]["maxSpeedPercent"] == 100
+        await hub._sync_limits()
+        for tab in (first, second):
+            assert tab.messages[-1]["maxSpeedPercent"] == 233
+            assert not tab.messages[-1]["armed"]
+        count = len(first.messages)
+        await hub._sync_limits()
+        assert len(first.messages) == count
+        await hub._sync_limits()
+        assert first.messages[-1]["maxSpeedPercent"] == second.messages[-1]["maxSpeedPercent"] == 350
+        assert hub.holder is first
+        assert not hub._whs.calls
+        assert not hub.command_log
+
+    asyncio.run(scenario())
+
+
 def test_unconfirmed_mapper_limits_block_arming_and_retry_reads_again():
     async def scenario():
         hub, _ = _ready()
         holder = FakeSocket()
         await hub.connect(holder)
         await hub.handle(holder, {"type": "take"})
-        from unittest.mock import AsyncMock
-
         hub._motion.refresh_limits = AsyncMock(side_effect=[False, True])
         await hub.handle(holder, {"type": "arm"})
         assert hub._armed is None

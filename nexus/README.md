@@ -60,8 +60,9 @@ With 30 TPS normal and 70 TPS maximum, 100% requests 30 TPS and the rounded
 233% endpoint requests exactly 70 TPS at full input. Disabling overdrive
 caps the selection at 100%. When the limits match, overdrive is unavailable.
 
-Each time you arm, NEXUS reads the wheel geometry and speed limit from the
-running `/core/wheel_command_mapper`. If it cannot confirm those parameters,
+When Core starts, NEXUS reads the wheel geometry and speed limits from
+`/core/wheel_command_mapper` and updates the slider in connected tabs.
+It checks again each time you arm. If it cannot confirm those parameters,
 input stays disarmed. After saving new operating limits, relaunch Core and
 arm again. NEXUS can stay running.
 

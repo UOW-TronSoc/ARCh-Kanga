@@ -41,6 +41,17 @@ Launch the dune heightmap with:
 ros2 launch kanga_sim core_simulation.launch.py world:=sand_dunes.sdf
 ```
 
+When Core Simulation is already running through the NEXUS launch manager,
+open RViz separately with the simulation clock.
+
+```bash
+ros2 launch kanga_core_description rviz_core_2027.launch.py use_sim_time:=true
+```
+
+Gazebo must be playing for the simulation clock and joint transforms to
+advance. If the rover is unresponsive, assert drivestop before resuming
+physics. A manual simulation launch can also start RViz with `use_rviz:=true`.
+
 `render_engine:=auto` is the default. It selects Ogre1 only for worlds that
 still contain heightmap primitives and Ogre2 for mesh / primitive worlds;
 either can be overridden explicitly.

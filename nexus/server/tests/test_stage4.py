@@ -31,6 +31,36 @@ def test_speed_curve_reaches_full_at_ninety_percent():
     assert speed_factor(100) == 1
 
 
+def test_unconfirmed_mapper_limits_block_arming_and_retry_reads_again():
+    async def scenario():
+        hub, _ = _ready()
+        holder = FakeSocket()
+        await hub.connect(holder)
+        await hub.handle(holder, {"type": "take"})
+        from unittest.mock import AsyncMock
+
+        hub._motion.refresh_limits = AsyncMock(side_effect=[False, True])
+        await hub.handle(holder, {"type": "arm"})
+        assert hub._armed is None
+        assert "limits" in holder.messages[-1]["error"]
+        await hub.handle(holder, {"type": "arm"})
+        assert hub._armed is holder
+        assert hub._motion.refresh_limits.await_count == 2
+
+    asyncio.run(scenario())
+
+
+def test_low_operating_limit_caps_both_speed_ranges():
+    motion = MotionPublisher()
+    motion._limits = (0.2, 0.1)
+    frames = []
+    motion.set_sink(lambda x, yaw: frames.append((x, yaw)))
+    for scale in (45, 100, 250):
+        motion.command(1, 1, scale)
+        motion.tick()
+    assert frames == [(0.1, 0.05), (0.2, 0.1), (0.2, 0.1)]
+
+
 def test_overdrive_matches_2027_motor_limit_and_returns_to_normal():
     motion = MotionPublisher()
     frames = []

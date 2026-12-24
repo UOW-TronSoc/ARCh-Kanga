@@ -58,10 +58,15 @@ again.
 
 Enabling **Overdrive** preserves the current command and changes the displayed
 range. Normal maximum is 40% of the extended slider. From 40% to 100%, the
-command increases linearly to the 2027 profile's 70 motor turns/s for full
-straight or pure yaw input. The wheel mapper limits mixed commands. Disabling
-overdrive immediately clamps the selected speed to the normal maximum.
-If the 2027 profile is unavailable, the server retains normal limits.
+command increases linearly to the operating limit for full straight or pure
+yaw input (70 motor turns/s on a stock 2027 rover). The wheel mapper limits
+mixed commands. Disabling overdrive immediately clamps the selected speed to
+the normal maximum. If the operating limit is lower, it caps both ranges.
+
+Each time you arm, NEXUS reads the wheel geometry and speed limit from the
+running `/core/wheel_command_mapper`. If it cannot confirm those parameters,
+input stays disarmed. After saving new operating limits, relaunch Core and
+arm again. NEXUS can stay running.
 
 W/S command forward and reverse, A/D command yaw, Enter or gamepad B0 arms,
 and Space or B1 asserts stop. Releasing a movement key always clears that
@@ -133,6 +138,10 @@ physical gamepad was attached. Disconnecting one pad while another remains is
 covered by the frontend tests.
 
 ## Commissioning
+
+Commissioning follows the [device Core model](../src/kanga_core/kanga_core_description/README.md#core-models).
+The device selection determines the files that Save and Restore Defaults use.
+A one-off ROS launch override only changes the running stack.
 
 Open **Systems → Commissioning**. Core exposes individual motor files,
 shared settings, and editable soft limits checked against the drivetrain

@@ -15,7 +15,7 @@ from typing import Any
 import yaml
 
 
-DEFAULT_DRIVETRAIN_PROFILE = "drivetrain_2027"
+DEFAULT_DRIVETRAIN_PROFILE = ""  # Resolve from the device model at launch.
 
 
 class DrivetrainProfileError(ValueError):
@@ -93,6 +93,10 @@ def load_drivetrain_profile(profile: str | Path) -> DrivetrainProfile:
     `wheel_geometry`) is copied into `parameters`. Adding an ordinary parameter
     to the YAML therefore does not require modifying this loader.
     """
+    if profile == DEFAULT_DRIVETRAIN_PROFILE:
+        from .core_model import resolve_model
+
+        profile = resolve_model()["drivetrain_profile"]
     path = _resolve_profile_path(profile)
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))

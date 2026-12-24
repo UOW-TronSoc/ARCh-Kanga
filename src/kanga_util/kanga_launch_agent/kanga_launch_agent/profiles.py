@@ -24,7 +24,6 @@ CORE_PROFILE = LaunchProfile(
         "kanga_core_bringup",
         "rover.launch.py",
         "can_interface:=can0",
-        "core_model:=core_2027",
         "initial_drivestop:=true",
         "body_pose_parent_frame:=body_origin",
         "body_pose_child_frame:=base_link",

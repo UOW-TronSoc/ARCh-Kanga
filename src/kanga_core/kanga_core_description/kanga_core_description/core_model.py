@@ -7,12 +7,21 @@ import yaml
 DEFAULT_CORE_MODEL = "core_2027"
 
 
-def resolve_model(core_model="", drivetrain_profile=""):
-    from ament_index_python.packages import get_package_share_directory
+def resolve_model(core_model="", drivetrain_profile="", *, config_dir=None):
+    """Use the same device selection for ROS launches and workspace commissioning."""
+    if config_dir is None:
+        # A symlink install sees a device file added after the workspace build.
+        config_dir = Path(__file__).resolve().parents[1] / "config"
+        if not (config_dir / "models").is_dir():
+            from ament_index_python.packages import get_package_share_directory
 
-    directory = Path(get_package_share_directory("kanga_core_description")) / "config/models"
+            config_dir = Path(get_package_share_directory("kanga_core_description")) / "config"
+    directory = config_dir / "models"
     if not core_model and not drivetrain_profile:
-        core_model = DEFAULT_CORE_MODEL
+        override = config_dir / "core_model.local"
+        core_model = override.read_text().strip() if override.is_file() else DEFAULT_CORE_MODEL
+        if not core_model:
+            raise ValueError(f"Empty Core model in {override}")
     for path in directory.glob("*.yaml"):
         if core_model and path.stem != core_model:
             continue

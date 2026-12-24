@@ -12,6 +12,12 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 
+try:
+    from kanga_core_description.core_model import resolve_model
+except ModuleNotFoundError:
+    # Offline commissioning tests and demos run without the ROS overlay.
+    from src.kanga_core.kanga_core_description.kanga_core_description.core_model import resolve_model
+
 from .commissioning_errors import (
     CommissioningNotFound,
     CommissioningUnavailable,
@@ -129,6 +135,10 @@ def build_commissioning_catalog(
     root = (workspace_root or default_workspace_root()).resolve()
     drive = root / "src" / "kanga_core" / "kanga_core_drive"
     description = root / "src" / "kanga_core" / "kanga_core_description"
+    config = description / "config"
+    model = resolve_model(config_dir=config)
+    profile = model["drivetrain_profile"]
+    limits_file = model["motor_limits"] + ".yaml"
     active_motors = drive / "config" / "motors"
     default_motors = drive / "config" / "defaults" / "motors"
 
@@ -160,25 +170,12 @@ def build_commissioning_catalog(
                 description="Four wheel ODrive S1 controllers on can_core",
                 available=True,
                 can_interface="can_core",
-                drivetrain_profile="drivetrain_2025",
+                drivetrain_profile=profile,
                 active_shared_config=active_motors / "shared_motor_config.py",
                 default_shared_config=default_motors / "shared_motor_config.py",
-                active_soft_limits=(
-                    description / "config" / "motor_limits" / "core.yaml"
-                ),
-                default_soft_limits=(
-                    description
-                    / "config"
-                    / "defaults"
-                    / "motor_limits"
-                    / "core.yaml"
-                ),
-                hard_profile=(
-                    description
-                    / "config"
-                    / "drivetrains"
-                    / "drivetrain_2025.yaml"
-                ),
+                active_soft_limits=config / "motor_limits" / limits_file,
+                default_soft_limits=config / "defaults" / "motor_limits" / limits_file,
+                hard_profile=config / "drivetrains" / f"{profile}.yaml",
                 motors=core_motors,
             ),
             SubsystemDefinition(

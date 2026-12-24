@@ -18,6 +18,21 @@ robot model.
 
 ## Core models
 
+Core launch, Gazebo, the launch agent and Commissioning use `core_2027` by
+default. For the older rover, run this once from that device's workspace root
+before building or starting services.
+
+```bash
+echo core_2026 > src/kanga_core/kanga_core_description/config/core_model.local
+```
+
+Git ignores this file. Its single line is a model name from `config/models/`.
+On a symlink install, restart Core and NEXUS after a change. For a copied
+install, rebuild the description package first. Run
+`ros2 run kanga_core_description inspect_drivetrain` to check the selection.
+An explicit launch argument applies to that launch only. Commissioning always
+edits the device default's operating limits.
+
 ### `core_2027` (default)
 
 The model files under `config/models/` pair each Core with its drivetrain,

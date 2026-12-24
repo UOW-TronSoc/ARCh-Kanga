@@ -32,6 +32,11 @@ CONFIG_FILES = (
     "src/kanga_core/kanga_core_drive/config/defaults/motors/wheel_bl_motor_config.py",
     "src/kanga_core/kanga_core_drive/config/defaults/motors/wheel_br_motor_config.py",
     "src/kanga_core/kanga_core_drive/config/defaults/motors/wheel_fr_motor_config.py",
+    "src/kanga_core/kanga_core_description/config/models/core_2027.yaml",
+    "src/kanga_core/kanga_core_description/config/models/core_2026.yaml",
+    "src/kanga_core/kanga_core_description/config/motor_limits/core_2027.yaml",
+    "src/kanga_core/kanga_core_description/config/defaults/motor_limits/core_2027.yaml",
+    "src/kanga_core/kanga_core_description/config/drivetrains/drivetrain_2027.yaml",
     "src/kanga_core/kanga_core_description/config/motor_limits/core.yaml",
     "src/kanga_core/kanga_core_description/config/defaults/motor_limits/core.yaml",
     "src/kanga_core/kanga_core_description/config/drivetrains/drivetrain_2025.yaml",
@@ -222,9 +227,20 @@ class CommissioningConfigTests(unittest.TestCase):
                         fl_document["revision"],
                     )
 
+    def test_device_override_selects_legacy_files_and_rejects_unknown_models(self):
+        selection = self.workspace / "src/kanga_core/kanga_core_description/config/core_model.local"
+        selection.write_text("core_2026\n")
+        legacy = CommissioningConfigStore(build_commissioning_catalog(self.workspace))
+        doc = legacy.read_soft_limits("core")
+        self.assertEqual(doc["drivetrain_profile"], "drivetrain_2025")
+        self.assertEqual(doc["hard_maxima"]["motor_velocity_limit_tps"], 22.0)
+        selection.write_text("bad_model")
+        with self.assertRaises(ValueError):
+            build_commissioning_catalog(self.workspace)
+
     def test_soft_limits_report_hard_caps_and_accept_lower_values(self) -> None:
         original = self.store.read_soft_limits("core")
-        self.assertEqual(original["hard_maxima"]["motor_velocity_limit_tps"], 22.0)
+        self.assertEqual(original["hard_maxima"]["motor_velocity_limit_tps"], 70.0)
         lower = (
             "motor_velocity_limit_tps: 18.0\n"
             "motor_acceleration_limit_tps_s: 60.0\n"
@@ -240,7 +256,7 @@ class CommissioningConfigTests(unittest.TestCase):
     def test_soft_limits_reject_unknown_or_above_profile_values(self) -> None:
         original = self.store.read_soft_limits("core")
         invalid_documents = (
-            "motor_velocity_limit_tps: 23\nmotor_acceleration_limit_tps_s: 80\n",
+            "motor_velocity_limit_tps: 71\nmotor_acceleration_limit_tps_s: 80\n",
             "motor_velocity_limit_tps: 22\nmotor_acceleration_limit_tps_s: 81\n",
             "motor_velocity_limit_tps: 22\nmotor_acceleration_limit_tps_s: 80\nextra: 1\n",
             "motor_velocity_limit_tps: .inf\nmotor_acceleration_limit_tps_s: 80\n",

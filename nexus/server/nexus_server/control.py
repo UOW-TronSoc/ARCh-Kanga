@@ -177,9 +177,18 @@ class ControlHub:
             if self._holder is not websocket:
                 await self._send(websocket, error="Only the holder can arm")
                 return
+            if self._armed is websocket:
+                return
             generation = self._arm_generation
             if not self._ready_to_arm():
                 await self._send(websocket, error="Drivetrain is not ready to arm")
+                return
+        limits_ready = await self._motion.refresh_limits()
+        async with self._lock:
+            if self._holder is not websocket or self._arm_generation != generation:
+                return
+            if not limits_ready or not self._ready_to_arm():
+                await self._send(websocket, error="Cannot confirm active drivetrain limits")
                 return
             observed = self._store.read()
             need_mode = observed.closed_loop is not True

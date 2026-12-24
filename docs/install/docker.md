@@ -112,8 +112,48 @@ Core should be started through the agent while testing lifecycle ownership. A
 manually started physical or simulated Core stack is intentionally reported as
 `UNMANAGED` and will not be stopped by the agent.
 
-The shell helper checks the image build before starting. Docker reuses cached
-layers when `Dockerfile.dev` and the selected apt package list have not changed.
+### Development build controls
+
+With no arguments, the helper enters a running container immediately. Otherwise
+it compares the local image label against the Dockerfile, selected APT list,
+pip list and Compose build arguments. This check requires Python 3 on the host.
+Compose starts a matching stopped container, or recreates it if the runtime
+configuration changed. A compatible local image needs no registry lookup.
+Images built before this change lack the label and require one initial build.
+
+```bash
+./scripts/docker_shell.bash --rebuild  # run the build with layer and download caches
+./scripts/docker_shell.bash --clean    # bypass layers and use fresh download caches
+./scripts/docker_shell.bash --update   # refresh the tracked ROS digest and rebuild
+```
+
+Explicit builds can replace the running container. Stop active nodes first.
+`--clean` leaves existing caches and workspace files intact. `--update` writes
+the new digest to `docker/Dockerfile.dev` before building. Review that diff even
+if the build fails. It does not update APT or pip pins. The normal build uses
+BuildKit cache mounts for APT indexes, downloads and pip wheels.
+
+Inside the container, the default workspace build still runs incremental colcon.
+New shells source an existing overlay. In the shell that built it, run
+`source install/setup.bash` after the build.
+
+```bash
+./scripts/build_workspace.bash --changed
+./scripts/build_workspace.bash --packages-select kanga_core_drive
+./scripts/build_workspace.bash --packages-up-to kanga_core_drive
+KANGA_BUILD_JOBS=3 ./scripts/build_workspace.bash --refresh-deps
+```
+
+`--changed` compares package contents against the last successful default or
+changed build. It includes consumers and dependencies. A missing baseline,
+changed package set or custom build causes the next changed build to run
+in full. Run the default build after changing external files, toolchains or
+environment flags. Use `--refresh-deps` after updating rosdep rules. Otherwise
+rosdep runs when manifests, installed Debian packages, build script or simulation
+profile change. `KANGA_BUILD_JOBS` limits parallel packages. CMake compilations
+use ccache in `build/.ccache` unless you supply custom `--cmake-args`.
+
+
 `KANGA_SIM=none` uses `docker/apt-packages.nosim.txt` and tags `kanga-dev:humble-nosim`.
 Inside that image, `./scripts/build_workspace.bash` skips `kanga_sim` and
 `kanga_core_simulation`.
@@ -183,11 +223,17 @@ KANGA_UID="$(id -u)" KANGA_GID="$(id -g)" \
 Reusable operating-system dependencies are listed in
 `docker/apt-packages.txt`. Gazebo Fortress and `ros_gz` live only on that list.
 `docker/apt-packages.nosim.txt` is the same set without those packages. Add a
-package to the list the image actually copies, then rebuild.
+shared package as `name=version` to both lists. Use `dpkg-query -W` in a
+tested AMD64 image to check the exact versions. On ARM64 the Dockerfile
+matches the same ROS release and Debian revision with the ARM build timestamp.
+Live repositories may retire pinned versions. If a build reports a missing
+version, review and test the replacement in both lists.
 
 Python packages used inside the dev container (e.g. `odrive` for Fibre-over-CAN
 commissioning) are listed in `docker/pip-packages.txt` and installed during the
-image build. Rebuild after changing either file:
+image build. This file pins ODrive and its pip-installed dependencies with
+`==`. Check the list with `pip3 list --path /usr/local/lib/python3.10/dist-packages --format freeze`
+in the tested image. Rebuild after changing either dependency set:
 
 ```bash
 docker compose -f docker/compose.dev.yaml build

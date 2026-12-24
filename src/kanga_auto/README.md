@@ -4,8 +4,8 @@ Shared localisation and mapping for Site Preparation and Excavation and
 Autonomy (EA) on ROS 2 Humble and the Jetson Orin Nano 8 GB.
 
 This structure folder groups ROS packages. The packages currently install
-documentation only. Each node README describes a planned interface or how
-Kanga will configure an upstream executable.
+documentation only. Each package README describes its planned nodes,
+interfaces and upstream configuration.
 
 ## Packages
 

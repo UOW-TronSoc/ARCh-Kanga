@@ -108,17 +108,24 @@ describe('Kanga operator shell', () => {
     const { service } = renderShell();
     const toggle = screen.getByRole('checkbox', { name: 'Overdrive' });
     const slider = screen.getByRole('slider', { name: 'Speed limit' });
+    expect(slider).toHaveAttribute('aria-valuetext', '60%');
     await userEvent.click(toggle);
+    expect(slider).toHaveAttribute('aria-valuetext', '26%');
     expect(slider).toHaveValue('60');
     expect(slider).toHaveAttribute('max', '233');
     expect(service.getSnapshot().drive.speedLimitPercent).toBe(60);
+    fireEvent.change(slider, { target: { value: '232' } });
+    expect(slider).toHaveAttribute('aria-valuetext', '99%');
     fireEvent.change(slider, { target: { value: '233' } });
+    expect(slider).toHaveAttribute('aria-valuetext', '100%');
+    expect(slider.parentElement).toHaveTextContent('100%');
     expect(service.getSnapshot().drive.speedLimitPercent).toBe(233);
     await userEvent.click(toggle);
     expect(slider).toHaveValue('100');
     expect(service.getSnapshot().drive.speedLimitPercent).toBe(100);
     await userEvent.click(toggle);
     expect(slider).toHaveValue('100');
+    expect(slider).toHaveAttribute('aria-valuetext', '43%');
   });
 
   it('hides the drive panel outside Rover while keeping drivestop shortcuts global', async () => {

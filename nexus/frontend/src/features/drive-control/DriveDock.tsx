@@ -18,6 +18,10 @@ export function DriveControlPanel() {
   const { gamepad } = useOperatorInput();
   const [overdrive, setOverdrive] = useState(drive.speedLimitPercent > NORMAL_MAX);
   const maximum = drive.maxSpeedPercent ?? NORMAL_MAX;
+  const sliderMax = overdrive ? maximum : NORMAL_MAX;
+  const displayPercent = drive.speedLimitPercent === sliderMax
+    ? 100
+    : Math.min(99, Math.round(100 * drive.speedLimitPercent / sliderMax));
   const [confirmingRelease, setConfirmingRelease] = useState(false);
   const [confirmingTake, setConfirmingTake] = useState(false);
   const criticalFault = safety.faults.some((fault) => fault.severity === 'critical');
@@ -47,9 +51,10 @@ export function DriveControlPanel() {
 
         <div className={styles.speed}>
           <label htmlFor="speed-limit">Max Speed</label>
-          <b className={styles.speedValue}>{drive.speedLimitPercent}%</b>
+          <b className={styles.speedValue}>{displayPercent}%</b>
           <span className={styles.overdriveLabel}>Overdrive</span>
-          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={overdrive ? maximum : NORMAL_MAX}
+          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={sliderMax}
+            aria-valuetext={`${displayPercent}%`}
             step={1} value={drive.speedLimitPercent}
             onChange={(event) => drive.setSpeedLimit(Number(event.target.value))} />
           <input className={styles.overdriveCheck} type="checkbox" aria-label="Overdrive" disabled={maximum <= NORMAL_MAX} checked={overdrive && maximum > NORMAL_MAX} onChange={(event) => {

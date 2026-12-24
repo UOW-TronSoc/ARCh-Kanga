@@ -1,15 +1,25 @@
 # kanga_slam
 
-RTAB-Map odometry, localisation, and SLAM integration for Kanga.
+Build the global RGB-D map and correct accumulated local drift.
 
 ## Owns
 
-- RTAB-Map odometry and SLAM launch configuration
-- robot_localization configuration where used
-- Sensor remapping and SLAM-related TF configuration
+- [rgbdx_sync](nodes/rgbdx_sync/README.md) matches the three camera views.
+- [rtabmap](nodes/rtabmap/README.md) builds the pose graph, closes loops and
+  publishes the global correction.
+
+## Task profiles
+
+- **Site Preparation** keeps markers off. After moving rocks or placing
+  tiles, compare fixed references to distinguish stale geometry from drift.
+- **Excavation and Autonomy** starts with visual SLAM. Enable native ArUco
+  detection once the build, dictionary, fixed IDs and marker sizes are
+  verified. Use priors only with surveyed poses in a known arena frame.
 
 ## Boundary
 
-RTAB-Map remains an external dependency; do not copy its source into this repository.
+Kanga owns configuration and session handling. RTAB-Map remains external.
+Local odometry continues through graph corrections. Keep cube observations
+outside the graph and leave live obstacle handling to navigation.
 
-This is an architecture placeholder; no 2026 implementation has been migrated yet.
+This package documents planned nodes only.

@@ -1,14 +1,18 @@
 # kanga_nav2
 
-Nav2 navigation pipeline and configuration for Kanga.
+Reserve Nav2 integration for autonomous navigation after localisation trials.
 
 ## Owns
 
-- Kanga Nav2 parameters and behaviour configuration
-- Navigation launch integration and topic remapping
+- Future planner, controller, costmap and launch configuration
+- Response to tracking loss through the existing autonomy command path
+- Testing obstacle marking and clearing against fresh depth observations
 
 ## Boundary
 
-Do not vendor Nav2 source; consume it as a ROS dependency.
+Consume local odometry, global transforms and live sensor observations.
+The reconstructed SLAM cloud can contain old obstacles. Verify that an
+obstacle clears after removal before relying on local perception for motion.
 
-This is an architecture placeholder; no 2026 implementation has been migrated yet.
+Nav2 remains an external dependency. No navigation nodes are selected or
+implemented in this framework.

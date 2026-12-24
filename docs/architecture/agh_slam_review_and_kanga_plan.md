@@ -1,5 +1,8 @@
 # AGH SLAM review and Kanga implementation plan
 
+> Historical proposal. The [current autonomy framework](../../src/kanga_auto/README.md)
+> supersedes the sensor layout, package boundaries and delivery sequence below.
+
 Review date: 17 September 2026. Status: proposed architecture and delivery plan;
 no estimator or hardware configuration changed by this review.
 

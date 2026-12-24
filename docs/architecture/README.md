@@ -1,7 +1,8 @@
 # Software architecture
 
-The [AGH SLAM review and Kanga implementation plan](agh_slam_review_and_kanga_plan.md)
-proposes autonomy integration for the Orin Nano, dual D455 cameras, and Unitree L2.
+The [autonomy framework](../../src/kanga_auto/README.md) describes the planned
+ZED 2i and dual D455 pipeline for the Orin Nano. The earlier
+[AGH SLAM review](agh_slam_review_and_kanga_plan.md) records the sensor trade-offs.
 
 ## Goals
 
@@ -238,9 +239,10 @@ Use a hybrid model:
 
 ## Autonomy domain
 
-`kanga_auto` contains separate SLAM, cube detection, Nav2, and placard detection
-packages. RTAB-Map and Nav2 remain external ROS dependencies; these packages own
-only Kanga-specific configuration, integration, and behaviour.
+`kanga_perception` owns depth masking and object detection. `kanga_odometry`
+owns continuous local motion and `odom -> base_link`. `kanga_slam` owns
+global mapping and `map -> odom`. `kanga_nav2` reserves navigation integration.
+RTAB-Map, robot_localization and Nav2 remain external ROS dependencies.
 
 Autonomy-specific RViz configuration should stay with the package or launch
 flow that requires it unless it becomes a general whole-rover layout.

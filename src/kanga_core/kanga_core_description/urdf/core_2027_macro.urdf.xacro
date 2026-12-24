@@ -42,16 +42,9 @@
 
     <link name="${prefix}top_payload_mount"/>
     <joint name="${prefix}top_payload_mount_frame" type="fixed">
-      <origin xyz="0.2315 -0.1475 0.1212" rpy="0 0 0"/>
+      <origin xyz="0.2315 -0.1575 0.1212" rpy="0 0 0"/>
       <parent link="${prefix}kanga_core"/>
       <child link="${prefix}top_payload_mount"/>
-    </joint>
-
-    <link name="${prefix}front_payload_mount"/>
-    <joint name="${prefix}front_payload_mount_frame" type="fixed">
-      <origin xyz="0.2315 0 0.0612" rpy="0 0 0"/>
-      <parent link="${prefix}kanga_core"/>
-      <child link="${prefix}front_payload_mount"/>
     </joint>
 
     <link name="${prefix}kanga_core">

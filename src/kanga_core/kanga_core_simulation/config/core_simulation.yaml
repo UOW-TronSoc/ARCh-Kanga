@@ -23,8 +23,7 @@ passive_suspension:
   suspension_limit_deg: 30.0
 
 wheel_contact:
-  # Retain the v1 smooth collision. The controller profile currently derives
-  # 0.115 m from the measured wheel diameter; this 0.125 m collision remains a
-  # known calibration item instead of being hidden in the drive interface.
+  # WheelSlip uses the nominal outer radius at the centre of the tyre.
+  # The controller uses a separate 0.115 m effective rolling radius.
   collision_radius_m: 0.125
   nominal_normal_force_n: 73.0

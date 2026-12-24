@@ -62,9 +62,17 @@ heightmap. This prevents an earlier texture-less launch from staying black.
 terrain surface (about 0.812 m in `sand_dunes.sdf`). Pass a numeric value to
 override it for a particular spawn location.
 
-All worlds default to the rover's preliminary `loose_sand` contact preset.
-That preset favours lateral compliance for the square skid-steer footprint;
-selecting `hard_ground` or `compacted_sand` is an explicit diagnostic override.
+The default `surface_preset:=auto` uses these wheel settings and starting positions.
+
+| World | Wheel preset | Start X, Y (m) |
+| --- | --- | --- |
+| `flat_core.sdf` | `hard_ground` | 0, 0 |
+| `core_validation.sdf` | `compacted_sand` | -4, 0 |
+| `sand_dunes.sdf` | `loose_sand` | 0, 0 |
+
+The validation run starts before the wheel blocks. Override `spawn_x`, `spawn_y` or
+`surface_preset` independently. Unrecognised worlds retain loose sand at
+the origin.
 
 The rover-specific Gazebo systems and surface presets remain in
 `kanga_core_simulation`. This package owns their world selection, spawning,

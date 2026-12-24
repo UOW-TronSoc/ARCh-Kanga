@@ -59,8 +59,14 @@ def test_model_attaches_both_kanga_systems_and_wheel_slip():
     ]
 
 
-def test_loose_sand_is_laterally_compliant_and_axle_aligned():
-    root = generate()
+@pytest.mark.parametrize("surface", ["hard_ground", "compacted_sand", "loose_sand"])
+def test_2027_surface_is_laterally_compliant_and_axle_aligned(surface):
+    share = Path(get_package_share_directory("kanga_core_simulation"))
+    model = xacro.process_file(
+        str(share / "urdf/core_2027_sim.urdf.xacro"),
+        mappings={"surface_preset": surface},
+    )
+    root = ET.fromstring(model.toxml())
     wheel_surface = next(
         gazebo
         for gazebo in root.findall("gazebo")
@@ -111,6 +117,13 @@ def test_default_2027_simulation():
     model = xacro.process_file(str(share / "urdf/core_2027_sim.urdf.xacro"))
     root = ET.fromstring(model.toxml())
     assert sum(float(m.get("value")) for m in root.findall(".//mass")) == pytest.approx(19.7)
-    assert not root.findall(".//collision/geometry/mesh")
+    description = Path(get_package_share_directory("kanga_core_description"))
+    path = "meshes/core_2027/collision/WheelBarrel.stl"
+    assert (description / path).is_file()
+    assert len(root.findall(".//collision/geometry/mesh")) == 4
+    for corner in ("fl", "bl", "br", "fr"):
+        (collision,) = root.findall(f"./link[@name='wheel_{corner}']/collision")
+        mesh = collision.find("geometry/mesh")
+        assert mesh.get("filename") == f"package://kanga_core_description/{path}"
     assert float(root.findtext(".//wheel_normal_force")) == pytest.approx(48.31425)
     assert float(root.findtext(".//wheel_velocity_limit_rad_s")) == pytest.approx(8.79645943)

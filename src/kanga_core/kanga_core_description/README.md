@@ -43,8 +43,10 @@ Conflicting model and profile arguments fail at launch.
 
 The 2027 visuals use the validated Kanga visualiser's optimised GLBs.
 Install Git LFS and run `git lfs pull` before building a fresh checkout.
-Fortress uses STL copies of the same triangles. Both descriptions use
-primitive collisions, including 125 mm radius wheels with 160 mm wide tyres.
+Fortress uses STL copies of the same visual triangles. Each 2027 wheel uses
+the same smooth barrel collision mesh with a 125 mm outer radius and a
+160 mm width. The angled grousers are visual only. Other links use primitive
+collisions.
 The 115 mm effective rolling radius belongs to the controller. The measured
 CAD axle spacing is 622.851 mm. The configured envelope and wheel diameter
 give a nominal 637 mm wheelbase for the controller.

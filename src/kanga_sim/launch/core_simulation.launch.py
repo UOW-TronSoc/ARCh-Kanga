@@ -22,6 +22,14 @@ import xacro
 from kanga_core_description.core_model import resolve_model
 
 
+# Surface preset and a clear starting point (x, y) for each course.
+WORLD_DEFAULTS = {
+    "flat_core": ("hard_ground", "0", "0"),
+    "core_validation": ("compacted_sand", "-4", "0"),
+    "sand_dunes_core": ("loose_sand", "0", "0"),
+}
+
+
 def _as_bool(context, name: str) -> bool:
     return LaunchConfiguration(name).perform(context).strip().lower() in {
         "1",
@@ -115,6 +123,9 @@ def _launch_setup(context):
     if world_element is None or not world_element.get("name"):
         raise RuntimeError(f"Gazebo world has no name: {world}")
     world_name = world_element.attrib["name"]
+    surface, spawn_x, spawn_y = WORLD_DEFAULTS.get(world_name, ("loose_sand", "0", "0"))
+    spawn_x = LaunchConfiguration("spawn_x").perform(context) or spawn_x
+    spawn_y = LaunchConfiguration("spawn_y").perform(context) or spawn_y
     has_heightmap = world_element.find(".//heightmap") is not None
     render_engine = LaunchConfiguration("render_engine").perform(context)
     if render_engine == "auto":
@@ -138,6 +149,8 @@ def _launch_setup(context):
     )
     drivetrain_profile = selected["drivetrain_profile"]
     surface_preset = LaunchConfiguration("surface_preset").perform(context)
+    if surface_preset == "auto":
+        surface_preset = surface
     # Fortress needs STL meshes. RViz should see the same coloured visuals
     # as the standalone viewer through robot_state_publisher.
     simulation_model = xacro.process_file(
@@ -226,9 +239,9 @@ def _launch_setup(context):
             "-param",
             "simulation_model",
             "-x",
-            LaunchConfiguration("spawn_x"),
+            spawn_x,
             "-y",
-            LaunchConfiguration("spawn_y"),
+            spawn_y,
             "-z",
             spawn_z,
             "-R",
@@ -302,7 +315,7 @@ def _launch_setup(context):
             msg=(
                 f"Kanga core simulation: {world.name}, {drivetrain_profile}, "
                 f"surface={surface_preset}, renderer={render_engine}, "
-                f"spawn_z={spawn_z}, cleared_heightmap_caches="
+                f"spawn=({spawn_x}, {spawn_y}, {spawn_z}), cleared_heightmap_caches="
                 f"{cleared_heightmap_caches} (starts IDLE)"
             )
         ),
@@ -346,11 +359,11 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "surface_preset",
-            default_value="loose_sand",
-            description="hard_ground, compacted_sand, or loose_sand",
+            default_value="auto",
+            description="auto selects by world, or set hard_ground, compacted_sand, or loose_sand",
         ),
-        DeclareLaunchArgument("spawn_x", default_value="0.0"),
-        DeclareLaunchArgument("spawn_y", default_value="0.0"),
+        DeclareLaunchArgument("spawn_x", default_value="", description="Override world start X (m)"),
+        DeclareLaunchArgument("spawn_y", default_value="", description="Override world start Y (m)"),
         DeclareLaunchArgument(
             "spawn_z",
             default_value="auto",

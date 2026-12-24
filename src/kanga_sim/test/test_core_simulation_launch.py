@@ -34,7 +34,6 @@ def generate_test_description():
             "gui": "false",
             "use_rviz": "false",
             "world": "flat_core.sdf",
-            "surface_preset": "loose_sand",
         }.items(),
     )
     contract = Node(

@@ -98,7 +98,7 @@ export function CommissioningPage() {
       action === 'confirm' ? { updated_at: job.updated_at } : undefined)));
   }
   const actionsDisabled = locked || !connected || !doc || unsaved || !!loadError;
-  const filename = tab === 'limits' ? `${systemId}.yaml` :
+  const filename = tab === 'limits' ? system?.limits_filename ?? 'Motor limits' :
     tab === 'shared' ? 'shared_motor_config.py' : `wheel_${motorId}_motor_config.py`;
 
   return <div className={styles.page}>
@@ -133,7 +133,8 @@ export function CommissioningPage() {
           {tab === 'limits' && <div>
             <p>Profile {system.drivetrain_profile} sets the hard limits.</p>
             {doc?.hard_maxima && <p>Velocity ≤ {doc.hard_maxima.motor_velocity_limit_tps} turns/s · Acceleration ≤ {doc.hard_maxima.motor_acceleration_limit_tps_s} turns/s²</p>}
-            <p>Relaunch Core to apply saved limits to runtime controllers.</p>
+            <p>Normal speed sets 100% in Nexus. Changing it leaves the ODrive S1 configuration unchanged.</p>
+            <p>Relaunch Core and re-arm drive input to apply saved limits.</p>
           </div>}
           <div className={styles.actions}>
             <Button disabled={!doc || locked} onClick={() => { edit(doc.default_content); setNotice('Defaults staged. Save file to apply.'); }}>Restore defaults</Button>

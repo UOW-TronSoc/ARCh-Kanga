@@ -3,7 +3,6 @@ import math
 
 from nexus_server.control import TRANSFER_BUSY, ControlHub
 from nexus_server.drive_motion import MotionPublisher, overdrive_limits
-from nexus_server.drive_motion import speed_factor
 from nexus_server.drivestop import DrivestopStore
 from test_stage3 import FakeSocket, FakeWhs
 
@@ -22,13 +21,6 @@ def _ready(stopped: bool = False, closed_loop: bool | None = False):
     hub = ControlHub(store, FakeWhs(store), confirm_timeout=0.05, motion=motion)
     hub.command_log = frames  # type: ignore[attr-defined]
     return hub, store
-
-
-def test_speed_curve_reaches_full_at_ninety_percent():
-    assert speed_factor(0) == 0
-    assert speed_factor(45) == 0.5
-    assert speed_factor(90) == 1
-    assert speed_factor(100) == 1
 
 
 def test_unconfirmed_mapper_limits_block_arming_and_retry_reads_again():
@@ -50,18 +42,7 @@ def test_unconfirmed_mapper_limits_block_arming_and_retry_reads_again():
     asyncio.run(scenario())
 
 
-def test_low_operating_limit_caps_both_speed_ranges():
-    motion = MotionPublisher()
-    motion._limits = (0.2, 0.1)
-    frames = []
-    motion.set_sink(lambda x, yaw: frames.append((x, yaw)))
-    for scale in (45, 100, 250):
-        motion.command(1, 1, scale)
-        motion.tick()
-    assert frames == [(0.1, 0.05), (0.2, 0.1), (0.2, 0.1)]
-
-
-def test_overdrive_matches_2027_motor_limit_and_returns_to_normal():
+def test_speed_percent_is_relative_to_normal_and_caps_the_fastest_wheel():
     motion = MotionPublisher()
     frames = []
     motion.set_sink(lambda x, yaw: frames.append((x, yaw)))
@@ -72,19 +53,21 @@ def test_overdrive_matches_2027_motor_limit_and_returns_to_normal():
         "half_length": 0.3185,
         "half_width": 0.2581,
     })
-    for scale in (100, 175, 250, 300, 100):
-        motion.command(1, -1, scale)
-        motion.tick()
-    normal, mid, full, capped, reset = frames
-    assert reset == normal
-    assert capped == full
-    assert normal[0] < mid[0] < full[0]
-    assert normal[1] > mid[1] > full[1]
-    # Apply each pure-axis command through the wheel mapper independently.
+    motion._normal_fraction = 30 / 70
+    assert motion.max_percent == 233
     angle = math.radians(51)
     conversion = 50 / (math.tau * 0.115 * math.cos(angle))
-    assert math.isclose(full[0] * math.sin(angle) * conversion, 70)
-    assert math.isclose(-full[1] * 0.5766 * conversion, 70)
+    for scale, expected in [(0, 0), (50, 15), (100, 30), (200, 60), (233, 70), (300, 70)]:
+        for x, yaw in [(1, 0), (0, -1), (-1, 1)]:
+            motion.command(x, yaw, scale)
+            motion.tick()
+            linear, turn = frames[-1]
+            fastest = abs(linear) * math.sin(angle) + abs(turn) * 0.5766
+            assert math.isclose(fastest * conversion, expected)
+    motion._normal_fraction = 20 / 70
+    assert motion.max_percent == 350
+    motion._normal_fraction = 1
+    assert motion.max_percent == 100
 
 
 def test_arm_from_idle_waits_for_observed_closed_loop_and_publishes_no_motion():

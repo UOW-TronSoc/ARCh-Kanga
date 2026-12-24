@@ -76,6 +76,7 @@ class CommissioningConfigTests(unittest.TestCase):
             [motor["node_id"] for motor in core["motors"]],
             [1, 2, 3, 4],
         )
+        self.assertEqual(core["limits_filename"], "core_2027.yaml")
         self.assertNotIn(str(self.workspace), str(public_catalog))
         self.assertFalse(arm["available"])
         self.assertFalse(payload["available"])
@@ -241,6 +242,7 @@ class CommissioningConfigTests(unittest.TestCase):
     def test_soft_limits_report_hard_caps_and_accept_lower_values(self) -> None:
         original = self.store.read_soft_limits("core")
         self.assertEqual(original["hard_maxima"]["motor_velocity_limit_tps"], 70.0)
+        self.assertEqual(original["values"]["normal_motor_velocity_limit_tps"], 30.0)
         lower = (
             "motor_velocity_limit_tps: 18.0\n"
             "motor_acceleration_limit_tps_s: 60.0\n"
@@ -256,6 +258,7 @@ class CommissioningConfigTests(unittest.TestCase):
     def test_soft_limits_reject_unknown_or_above_profile_values(self) -> None:
         original = self.store.read_soft_limits("core")
         invalid_documents = (
+            "normal_motor_velocity_limit_tps: 31\nmotor_velocity_limit_tps: 30\nmotor_acceleration_limit_tps_s: 80\n",
             "motor_velocity_limit_tps: 71\nmotor_acceleration_limit_tps_s: 80\n",
             "motor_velocity_limit_tps: 22\nmotor_acceleration_limit_tps_s: 81\n",
             "motor_velocity_limit_tps: 22\nmotor_acceleration_limit_tps_s: 80\nextra: 1\n",

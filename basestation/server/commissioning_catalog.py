@@ -93,6 +93,8 @@ class SubsystemDefinition:
             result["can_interface"] = self.can_interface
         if self.drivetrain_profile is not None:
             result["drivetrain_profile"] = self.drivetrain_profile
+        if self.active_soft_limits is not None:
+            result["limits_filename"] = self.active_soft_limits.name
         return result
 
 

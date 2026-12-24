@@ -73,6 +73,7 @@ SUPPORTED_ENUM_TYPES = {
     "ThermistorCurrentLimiterError",
     "ThermistorMode",
 }
+NORMAL_SPEED = "normal_motor_velocity_limit_tps"
 SOFT_LIMIT_FIELDS = (
     "motor_velocity_limit_tps",
     "motor_acceleration_limit_tps_s",
@@ -517,7 +518,7 @@ class CommissioningConfigStore:
                 "motor-limit config must be a YAML mapping"
             )
 
-        unknown_fields = set(raw_limits) - set(SOFT_LIMIT_FIELDS)
+        unknown_fields = set(raw_limits) - set(SOFT_LIMIT_FIELDS) - {NORMAL_SPEED}
         if unknown_fields:
             names = ", ".join(sorted(str(field) for field in unknown_fields))
             raise CommissioningValidationError(
@@ -570,6 +571,14 @@ class CommissioningConfigStore:
             values[field] = numeric_value
             hard_maxima[field] = numeric_hard_value
 
+        maximum = values["motor_velocity_limit_tps"]
+        normal = raw_limits.get(NORMAL_SPEED, min(30.0, maximum))
+        if (isinstance(normal, bool) or not isinstance(normal, (int, float))
+                or not 0 < normal <= maximum):
+            raise CommissioningValidationError(
+                f"{NORMAL_SPEED} must be positive and cannot exceed motor_velocity_limit_tps"
+            )
+        values[NORMAL_SPEED] = float(normal)
         return values, hard_maxima, str(profile_id)
 
     @staticmethod

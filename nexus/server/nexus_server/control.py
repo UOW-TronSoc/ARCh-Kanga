@@ -49,6 +49,8 @@ class ControlHub:
 
     async def connect(self, websocket: object) -> None:
         await websocket.accept()
+        if self._armed is None:
+            await self._motion.refresh_limits()
         self._clients.add(websocket)
         await self._send(websocket)
 
@@ -325,6 +327,7 @@ class ControlHub:
                 "type": "state",
                 "role": role,
                 "armed": websocket is self._armed,
+                "maxSpeedPercent": self._motion.max_percent,
                 "notice": notice,
                 "error": error,
             })

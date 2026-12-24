@@ -105,3 +105,16 @@ def test_2027_operating_limits_and_legacy_ceiling(tmp_path):
         load_effective_drivetrain_configuration(PROFILE, limits)
     with pytest.raises(MotorLimitsError, match="exceeds"):
         load_motor_limits(_write_limits(tmp_path, "70.1", "80"), effective.profile)
+
+
+def test_normal_speed_does_not_lower_overdrive_ceiling(tmp_path):
+    limits = _write_limits(tmp_path, "50", "80")
+    profile = PROFILE.with_name("drivetrain_2027.yaml")
+    limits.write_text(limits.read_text() + "normal_motor_velocity_limit_tps: 25\n")
+    config = load_effective_drivetrain_configuration(profile, limits)
+    assert config.motor_limits.normal_motor_velocity_limit_tps == 25
+    assert "normal_motor_velocity_limit_tps" not in config.parameters
+    assert config.parameters["max_wheel_joint_velocity_rad_s"] == pytest.approx(math.tau)
+    limits.write_text(limits.read_text().replace("25", "51"))
+    with pytest.raises(MotorLimitsError, match="exceeds"):
+        load_effective_drivetrain_configuration(profile, limits)

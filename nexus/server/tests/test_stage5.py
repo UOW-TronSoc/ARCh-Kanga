@@ -1,7 +1,7 @@
 import asyncio
 
 from nexus_server.control import ControlHub
-from nexus_server.drive_motion import MAX_LINEAR_MPS, MotionPublisher
+from nexus_server.drive_motion import MotionPublisher
 from nexus_server.drivestop import DrivestopStore
 from test_stage3 import FakeSocket, FakeWhs
 
@@ -13,6 +13,7 @@ def _driving_hub():
     store.observe_mode(True, publisher_count=1)
     frames: list[tuple[float, float]] = []
     motion = MotionPublisher()
+    motion._limits = (1.0, 1.0)
     motion.set_sink(lambda linear, yaw: frames.append((linear, yaw)))
     motion.command_log = frames  # type: ignore[attr-defined]
     hub = ControlHub(store, FakeWhs(store), motion=motion)
@@ -29,10 +30,10 @@ def test_motion_scales_once_and_rejects_invalid_frames_without_a_watchdog_refres
         await hub.handle(holder, {"type": "drive", "x": 1, "yaw": 0, "scale": 90})
         await hub.handle(holder, {"type": "drive", "x": float("nan"), "yaw": 0, "scale": 90})
         motion.tick()
-        assert motion.command_log == [(MAX_LINEAR_MPS, 0.0)]
+        assert motion.command_log == [(0.9, 0.0)]
         await hub.handle(holder, {"type": "drive", "x": 1, "yaw": 0, "scale": 100})
         motion.tick()
-        assert motion.command_log[-1] == (MAX_LINEAR_MPS, 0.0)
+        assert motion.command_log[-1] == (1.0, 0.0)
 
     asyncio.run(scenario())
 
@@ -78,6 +79,7 @@ def test_inflight_tick_cannot_publish_a_command_after_stop():
             release.wait(2)
 
     motion = MotionPublisher()
+    motion._limits = (1.0, 1.0)
     motion.set_sink(sink)
     motion.command(1, 0, 90)
     worker = threading.Thread(target=motion.tick)

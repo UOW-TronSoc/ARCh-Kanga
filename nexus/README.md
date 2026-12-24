@@ -51,17 +51,17 @@ errors. Arming requests closed loop when the drivetrain is idle, then waits
 for the observed mode. Disarming leaves that mode alone. While armed, the
 holder sends `{type: "drive", x, yaw, scale}` at 20 Hz. The server publishes
 `/core/cmd_vel` only for that holder, with drivestop released and closed loop
-confirmed. The speed slider stays on the controlling tab: 0–90% reaches
-`NEXUS_MAX_LINEAR_MPS` and `NEXUS_MAX_YAW_RAD_S` (default 0.3), and 90–100%
-stays there. A 400 ms watchdog publishes zero and requires the operator to arm
-again.
+confirmed. The speed slider stays on the controlling tab. A 400 ms watchdog
+publishes zero and requires the operator to arm again.
 
-Enabling **Overdrive** preserves the current command and changes the displayed
-range. Normal maximum is 40% of the extended slider. From 40% to 100%, the
-command increases linearly to the operating limit for full straight or pure
-yaw input (70 motor turns/s on a stock 2027 rover). The wheel mapper limits
-mixed commands. Disabling overdrive immediately clamps the selected speed to
-the normal maximum. If the operating limit is lower, it caps both ranges.
+NEXUS uses one percentage scale. At 100%, full input requests
+`normal_motor_velocity_limit_tps` on the fastest wheel, including when
+turning. **Overdrive** extends the range to the operating ceiling without
+changing the selected percentage. With 30 TPS normal and 70 TPS maximum,
+50% requests 15 TPS, 100% requests 30 TPS and 200% requests 60 TPS. The
+rounded endpoint (233%) commands the exact 70 TPS ceiling. Disabling
+overdrive clamps the selection to 100%. When the two limits match, overdrive
+is unavailable.
 
 Each time you arm, NEXUS reads the wheel geometry and speed limit from the
 running `/core/wheel_command_mapper`. If it cannot confirm those parameters,

@@ -25,9 +25,10 @@ from .drivetrain_profile import DrivetrainProfile, load_drivetrain_profile
 
 DEFAULT_MOTOR_LIMITS = ""  # Resolve from the selected generation.
 
+_NORMAL_FIELD = "normal_motor_velocity_limit_tps"
 _VELOCITY_FIELD = "motor_velocity_limit_tps"
 _ACCELERATION_FIELD = "motor_acceleration_limit_tps_s"
-_EXPECTED_FIELDS = {_VELOCITY_FIELD, _ACCELERATION_FIELD}
+_EXPECTED_FIELDS = {_NORMAL_FIELD, _VELOCITY_FIELD, _ACCELERATION_FIELD}
 
 
 class MotorLimitsError(ValueError):
@@ -39,6 +40,7 @@ class MotorLimits:
     """Validated operating values and their immutable hardware ceilings."""
 
     source_path: Path
+    normal_motor_velocity_limit_tps: float
     motor_velocity_limit_tps: float
     motor_acceleration_limit_tps_s: float
     hard_motor_velocity_limit_tps: float
@@ -50,7 +52,7 @@ class EffectiveDrivetrainConfiguration:
     """Physical profile plus the validated operating values used at launch.
 
     ``parameters`` is a copy of the profile parameter dictionary.  Only the
-    two editable motor limits and their derived wheel-joint limits differ from
+    editable motor limits and their derived wheel-joint limits differ from
     the immutable physical profile.
     """
 
@@ -130,8 +132,14 @@ def load_motor_limits(
             f"{hard_profile.profile_id} hard limit of {hard_acceleration:g}"
         )
 
+    # Older files only specified the absolute operating ceiling.
+    normal = _positive_number(raw, _NORMAL_FIELD) if _NORMAL_FIELD in raw else min(30.0, velocity)
+    if normal > velocity:
+        raise MotorLimitsError(f"{_NORMAL_FIELD}={normal:g} exceeds {_VELOCITY_FIELD}={velocity:g}")
+
     return MotorLimits(
         source_path=path,
+        normal_motor_velocity_limit_tps=normal,
         motor_velocity_limit_tps=velocity,
         motor_acceleration_limit_tps_s=acceleration,
         hard_motor_velocity_limit_tps=hard_velocity,

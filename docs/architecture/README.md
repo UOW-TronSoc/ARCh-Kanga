@@ -239,9 +239,14 @@ Use a hybrid model:
 
 ## Autonomy domain
 
-`kanga_perception` owns depth masking and object detection. `kanga_odometry`
-owns continuous local motion and `odom -> base_link`. `kanga_slam` owns
-global mapping and `map -> odom`. `kanga_nav2` reserves navigation integration.
+`kanga_auto_bringup` composes the [autonomy packages](../../src/kanga_auto/README.md).
+`kanga_auto_sensors` prepares camera inputs for cube detection, odometry
+and mapping. `kanga_odometry` owns `odom -> base_link` and `kanga_slam`
+owns `map -> odom`.
+
+`kanga_mission` coordinates autonomous excavation through navigation and
+the excavator subsystem. `kanga_obstacle_detection` can extend or replace
+RTAB-Map's built-in obstacle detection for local navigation.
 RTAB-Map, robot_localization and Nav2 remain external ROS dependencies.
 
 Autonomy-specific RViz configuration should stay with the package or launch

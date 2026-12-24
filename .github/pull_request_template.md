@@ -69,9 +69,14 @@ Why was this change needed?
 <details>
 <summary>kanga_auto</summary>
 
+- [ ] kanga_auto_bringup
+- [ ] kanga_auto_sensors
+- [ ] kanga_auto_simulation
 - [ ] kanga_cube_detection
+- [ ] kanga_mission
 - [ ] kanga_nav2
-- [ ] kanga_placard_detection
+- [ ] kanga_obstacle_detection
+- [ ] kanga_odometry
 - [ ] kanga_slam
 
 </details>

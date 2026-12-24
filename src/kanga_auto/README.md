@@ -11,10 +11,18 @@ interfaces and upstream configuration.
 
 | Package | Responsibility |
 | --- | --- |
-| [kanga_perception](kanga_perception/README.md) | Mask rover depth and locate cubes using standard camera topics. |
-| [kanga_odometry](kanga_odometry/README.md) | Synchronise each view, validate visual velocity and maintain continuous local pose. |
+| [kanga_auto_bringup](kanga_auto_bringup/README.md) | Compose autonomous subsystems and select task profiles. |
+| [kanga_auto_sensors](kanga_auto_sensors/README.md) | Mask rover depth and synchronise RGB-D observations per camera. |
+| [kanga_odometry](kanga_odometry/README.md) | Validate visual velocities and maintain continuous local pose. |
 | [kanga_slam](kanga_slam/README.md) | Combine views, close loops and correct the global map. |
-| [kanga_nav2](kanga_nav2/README.md) | Future navigation and local obstacle handling. |
+| [kanga_cube_detection](kanga_cube_detection/README.md) | Detect RGBW cubes and locate them in the map. |
+| [kanga_obstacle_detection](kanga_obstacle_detection/README.md) | Optionally extend or replace RTAB-Map’s built-in obstacle detection. |
+| [kanga_nav2](kanga_nav2/README.md) | Configure navigation, controllers and local costmaps. |
+| [kanga_mission](kanga_mission/README.md) | Coordinate autonomous excavation and task execution. |
+| [kanga_auto_simulation](kanga_auto_simulation/README.md) | Provide repeatable simulation scenarios for autonomy trials. |
+
+[kanga_auto_utils](kanga_auto_utils/README.md) is a reserved structure
+folder for shared utilities.
 
 ## Data flow
 

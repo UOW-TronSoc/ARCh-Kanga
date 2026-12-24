@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>kanga_perception</name>
+  <name>kanga_auto_simulation</name>
   <version>0.0.0</version>
-  <description>Rover depth masking and task object detection for Kanga</description>
+  <description>Provide repeatable simulation scenarios for autonomy trials.</description>
   <maintainer email="uow-tronsoc@users.noreply.github.com">UOW TronSoc</maintainer>
   <license>Apache-2.0</license>
 

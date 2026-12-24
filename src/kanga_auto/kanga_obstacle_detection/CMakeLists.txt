@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(kanga_perception)
+project(kanga_obstacle_detection)
 
 find_package(ament_cmake REQUIRED)
 

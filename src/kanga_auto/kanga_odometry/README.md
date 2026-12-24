@@ -4,7 +4,6 @@ Estimate continuous motion relative to the rover's starting pose.
 
 ## Owns
 
-- [rgbd_sync](#rgbd_sync) pairs images and calibration per view.
 - [rgbd_odometry](#rgbd_odometry) estimates motion per view.
 - [twist_validator](#twist_validator) checks each measurement
   and reports tracking health.
@@ -18,19 +17,6 @@ supply the estimators. Local tracking must work with SLAM and detection
 disabled. Global corrections belong to `kanga_slam`.
 
 This package documents planned nodes only.
-
-## rgbd_sync
-
-Configure one upstream `rtabmap_sync` instance per camera. Match image
-timestamps within that view and share the result between odometry and SLAM.
-
-- Input is RGB, masked registered depth and matching colour camera info.
-  Depth must already be aligned to colour.
-- Publish `rtabmap_msgs/msg/RGBDImage` on each camera's relative `rgbd`
-  topic. Remap the odometry and mapping subscribers to that same topic.
-
-Check driver QoS, timestamp offsets and dropped pairs before choosing exact
-or approximate synchronisation.
 
 ## rgbd_odometry
 

@@ -1,5 +1,7 @@
 .git
 .github
+.docker
+.ros
 .vscode
 build
 install

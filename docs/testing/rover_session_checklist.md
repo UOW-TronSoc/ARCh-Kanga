@@ -1,8 +1,8 @@
-# Rover session checklist — `feat/core-ros-naming-contract`
+# Rover session checklist — Core ROS naming
 
 Work through top to bottom on the rover. Stop and fix before continuing if a step fails. Physical checks below are still pending; simulation is the merge gate for the `/core` namespace and does not replace them.
 
-**Branch:** `feat/core-ros-naming-contract`
+The naming changes landed in [PR #39](https://github.com/UOW-TronSoc/ARCh-Kanga/pull/39). Record the branch and commit under test for each session.
 
 **Simulation evidence (container, `KANGA_ENABLE_SIM` not `0`):**
 
@@ -54,7 +54,8 @@ flag, or launch with `can_interface:=can0`.
 
 ```bash
 cd ~/kanga_wip   # or wherever the repo lives on the rover
-git branch --show-current    # expect: feat/core-ros-naming-contract
+git branch --show-current
+git rev-parse HEAD
 git status
 
 # Vendor (skip if src/vendor/custom_ros_odrive already exists)

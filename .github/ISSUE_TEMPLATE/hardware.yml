@@ -1,0 +1,32 @@
+name: Hardware integration
+description: Plan a device, firmware or wiring change and its verification.
+labels: ["area: hardware"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device and rover configuration
+      description: Include the model, board revision and firmware version if known.
+    validations:
+      required: true
+  - type: textarea
+    id: integration
+    attributes:
+      label: Integration goal and interfaces
+      description: Describe expected behaviour, power and data connections, and affected ROS packages.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and safeguards
+      description: Identify motion, power or equipment risks and any unresolved questions.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification and rollback
+      description: Describe the test setup, pass criteria and how to restore the previous configuration.
+    validations:
+      required: true

@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose an improvement to the rover or development workflow.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Who needs this and what are they trying to do?
+      description: Describe the current limitation and any workaround.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed behaviour
+      description: Include affected packages, operator screens or ROS interfaces if known.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How will we verify it?
+      description: Give a concrete example of a successful result.
+    validations:
+      required: true

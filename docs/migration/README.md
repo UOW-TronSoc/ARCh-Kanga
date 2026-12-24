@@ -17,7 +17,7 @@ Basestation operator UI/API migration is tracked separately in
 
 ## Migration progress
 
-Status of the initial migration order (updated as slices merge to `main`).
+Status of the initial migration order (updated as slices merge to `develop`).
 Each slice should land on its own feature branch so merge history documents
 what changed and why.
 

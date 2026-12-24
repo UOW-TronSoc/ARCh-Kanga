@@ -1,6 +1,8 @@
 /build/
 /install/
 /log/
+/.docker/
+/.ros/
 .vscode/
 *.swp
 *~

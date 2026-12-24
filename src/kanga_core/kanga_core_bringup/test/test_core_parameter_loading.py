@@ -177,7 +177,7 @@ class TestCoreParameterLoading(unittest.TestCase):
                 "/core/suspension_joint_state_publisher",
                 "diff_bar_limit_rad",
             ),
-            1.2217304763960306,
+            0.7525859734599548,
         )
         self.assertAlmostEqual(
             _double(
@@ -185,7 +185,7 @@ class TestCoreParameterLoading(unittest.TestCase):
                 "/core/suspension_joint_state_publisher",
                 "suspension_linkage_l1_mm",
             ),
-            377.79236,
+            365.555,
         )
         self.assertEqual(
             _double(self.node, "/core/body_pose_tf_broadcaster", "quaternion_norm_tolerance"),

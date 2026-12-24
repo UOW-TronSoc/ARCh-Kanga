@@ -1,3 +1,4 @@
+#include "suspension_config.hpp"
 #include "kanga_core_simulation/passive_constraint.hpp"
 
 #include <array>
@@ -78,26 +79,7 @@ public:
       joints_[index].EnableVelocityCheck(ecm);
     }
 
-    if (!sdf->HasElement("suspension_linkage_l1_mm") ||
-      !sdf->HasElement("suspension_linkage_l2_mm") ||
-      !sdf->HasElement("suspension_linkage_l3_mm") ||
-      !sdf->HasElement("suspension_theta_at_beta_zero_deg"))
-    {
-      throw std::runtime_error("Missing drivetrain parameters in simulation description");
-    }
-    const double degrees_to_radians = std::acos(-1.0) / 180.0;
-    kanga_core_microcontroller::SuspensionLinkageGeometry geometry{
-      sdf->Get<double>("suspension_linkage_l1_mm"),
-      sdf->Get<double>("suspension_linkage_l2_mm"),
-      sdf->Get<double>("suspension_linkage_l3_mm"),
-      sdf->Get<double>("suspension_theta_at_beta_zero_deg") *
-      degrees_to_radians,
-    };
-    auto kinematics =
-      kanga_core_microcontroller::LinearSuspensionKinematics(
-      sdf_value(sdf, "diff_bar_limit_deg", 70.0) * degrees_to_radians,
-      sdf_value(sdf, "suspension_limit_deg", 30.0) * degrees_to_radians,
-      geometry);
+    auto kinematics = suspension_kinematics(sdf);
     constraint_ = std::make_unique<PassiveSuspensionConstraint>(
       PassiveConstraintConfig{
         sdf_value(sdf, "stiffness_nm_rad", 1200.0),

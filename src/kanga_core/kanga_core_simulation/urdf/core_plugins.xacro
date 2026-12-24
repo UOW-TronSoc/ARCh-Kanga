@@ -17,6 +17,17 @@
   <xacro:wheel_surface link_name="wheel_br"/>
   <xacro:wheel_surface link_name="wheel_fr"/>
 
+  <xacro:macro name="linkage_parameters" params="">
+      <diff_bar_limit_rad>${drivetrain.suspension_geometry.get('diff_bar_limit_rad', simulation.passive_suspension.diff_bar_limit_deg * pi / 180)}</diff_bar_limit_rad>
+      <suspension_pivot_spacing_mm>${drivetrain.suspension_geometry.get('suspension_pivot_spacing_mm', 0)}</suspension_pivot_spacing_mm>
+      <suspension_axis_pitch_deg>${drivetrain.suspension_geometry.get('suspension_axis_pitch_deg', 0)}</suspension_axis_pitch_deg>
+      <suspension_limit_deg>${simulation.passive_suspension.suspension_limit_deg}</suspension_limit_deg>
+      <suspension_linkage_l1_mm>${drivetrain.suspension_geometry.suspension_linkage_l1_mm}</suspension_linkage_l1_mm>
+      <suspension_linkage_l2_mm>${drivetrain.suspension_geometry.suspension_linkage_l2_mm}</suspension_linkage_l2_mm>
+      <suspension_linkage_l3_mm>${drivetrain.suspension_geometry.suspension_linkage_l3_mm}</suspension_linkage_l3_mm>
+      <suspension_theta_at_beta_zero_deg>${drivetrain.suspension_geometry.suspension_theta_at_beta_zero_deg}</suspension_theta_at_beta_zero_deg>
+  </xacro:macro>
+
   <gazebo>
     <plugin
       filename="libkanga_core_hardware_system.so"
@@ -30,6 +41,7 @@
       <torque_limit_nm>${simulation.drive.torque_limit_nm}</torque_limit_nm>
       <wheel_velocity_limit_rad_s>${drivetrain.drivetrain.motor_velocity_limit_tps * 2.0 * pi / drivetrain.drivetrain.motor_revolutions_per_wheel_revolution}</wheel_velocity_limit_rad_s>
       <wheel_acceleration_limit_rad_s2>${drivetrain.drivetrain.motor_acceleration_limit_tps_s * 2.0 * pi / drivetrain.drivetrain.motor_revolutions_per_wheel_revolution}</wheel_acceleration_limit_rad_s2>
+      <xacro:linkage_parameters/>
     </plugin>
     <plugin
       filename="libkanga_passive_suspension_system.so"
@@ -37,12 +49,7 @@
       <stiffness_nm_rad>${simulation.passive_suspension.stiffness_nm_rad}</stiffness_nm_rad>
       <damping_nm_s_rad>${simulation.passive_suspension.damping_nm_s_rad}</damping_nm_s_rad>
       <maximum_torque_nm>${simulation.passive_suspension.maximum_torque_nm}</maximum_torque_nm>
-      <diff_bar_limit_deg>${simulation.passive_suspension.diff_bar_limit_deg}</diff_bar_limit_deg>
-      <suspension_limit_deg>${simulation.passive_suspension.suspension_limit_deg}</suspension_limit_deg>
-      <suspension_linkage_l1_mm>${drivetrain.suspension_geometry.suspension_linkage_l1_mm}</suspension_linkage_l1_mm>
-      <suspension_linkage_l2_mm>${drivetrain.suspension_geometry.suspension_linkage_l2_mm}</suspension_linkage_l2_mm>
-      <suspension_linkage_l3_mm>${drivetrain.suspension_geometry.suspension_linkage_l3_mm}</suspension_linkage_l3_mm>
-      <suspension_theta_at_beta_zero_deg>${drivetrain.suspension_geometry.suspension_theta_at_beta_zero_deg}</suspension_theta_at_beta_zero_deg>
+      <xacro:linkage_parameters/>
     </plugin>
     <plugin filename="libignition-gazebo-wheel-slip-system.so" name="gz::sim::systems::WheelSlip">
       <xacro:macro name="wheel_slip" params="link_name">

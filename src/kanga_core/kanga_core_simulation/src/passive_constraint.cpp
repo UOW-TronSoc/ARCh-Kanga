@@ -52,14 +52,14 @@ PassiveConstraintTorques PassiveSuspensionConstraint::calculate(
   }
 
   const auto target = kinematics_.map_diff_bar_angle(diff_bar_position_rad);
-  const double jacobian =
-    kinematics_.suspension_angle_derivative(diff_bar_position_rad);
+  const auto jacobian =
+    kinematics_.shoulder_slopes(diff_bar_position_rad);
   const double left_error = left_position_rad - target.left_suspension_rad;
   const double right_error = right_position_rad - target.right_suspension_rad;
   const double left_error_rate = left_velocity_rad_s -
-    jacobian * diff_bar_velocity_rad_s;
+    jacobian.left * diff_bar_velocity_rad_s;
   const double right_error_rate = right_velocity_rad_s -
-    jacobian * diff_bar_velocity_rad_s;
+    jacobian.right * diff_bar_velocity_rad_s;
 
   PassiveConstraintTorques output;
   output.left_error_rad = left_error;
@@ -70,9 +70,8 @@ PassiveConstraintTorques PassiveSuspensionConstraint::calculate(
   output.right_suspension_nm =
     -config_.stiffness_nm_rad * right_error -
     config_.damping_nm_s_rad * right_error_rate;
-  output.diff_bar_nm = jacobian * (
-    config_.stiffness_nm_rad * (left_error + right_error) +
-    config_.damping_nm_s_rad * (left_error_rate + right_error_rate));
+  output.diff_bar_nm = -jacobian.left * output.left_suspension_nm -
+    jacobian.right * output.right_suspension_nm;
 
   const double largest_torque = std::max({
       std::abs(output.diff_bar_nm),

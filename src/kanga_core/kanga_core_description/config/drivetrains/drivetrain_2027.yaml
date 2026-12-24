@@ -32,10 +32,15 @@ wheel_geometry:
 suspension_geometry:
   # Three-link geometry and physical theta reference used to solve suspension
   # displacement from the differential-bar angle beta.
-  suspension_linkage_l1_mm: 377.79236
-  suspension_linkage_l2_mm: 239.27699
-  suspension_linkage_l3_mm: 139.34669
-  suspension_theta_at_beta_zero_deg: 31.46
+  suspension_linkage_l1_mm: 365.555
+  suspension_linkage_l2_mm: 239.277
+  suspension_linkage_l3_mm: 139.338
+  # 31.466 degrees to the pivot baseline, less its 0.110 degree slope.
+  suspension_theta_at_beta_zero_deg: 31.356
+  suspension_pivot_spacing_mm: 456.174
+  suspension_axis_pitch_deg: 37.0
+  # 43.12 degrees, just inside the first shoulder stop on either side.
+  diff_bar_limit_rad: 0.7525859734599548
 
 capabilities:
   # Hardware capability only. Whether it is enabled is controller policy.

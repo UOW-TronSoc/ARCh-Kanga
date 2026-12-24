@@ -32,6 +32,8 @@ public:
         this->declare_parameter<double>("suspension_linkage_l3_mm"),
         this->declare_parameter<double>("suspension_theta_at_beta_zero_deg") *
         kPi / 180.0,
+        this->declare_parameter<double>("suspension_pivot_spacing_mm", 0.0),
+        this->declare_parameter<double>("suspension_axis_pitch_deg", 0.0) * kPi / 180.0,
       })
   {
     diff_bar_joint_name_ = this->declare_parameter<std::string>(

@@ -54,14 +54,11 @@ holder sends `{type: "drive", x, yaw, scale}` at 20 Hz. The server publishes
 confirmed. The speed slider stays on the controlling tab. A 400 ms watchdog
 publishes zero and requires the operator to arm again.
 
-Max Speed shows the percentage of the active slider range. At full input,
-100% requests 30 TPS in normal mode or 70 TPS in **Overdrive** with the
-default 2027 settings. Enabling overdrive at 30 TPS keeps the same speed
-and changes the readout to 43%. Disabling it caps the selection at the
-normal maximum. When the two limits match, overdrive is unavailable.
-
-The control socket still measures `scale` relative to normal speed. With
-the default limits the internal endpoint of 233 requests exactly 70 TPS.
+Max Speed always uses `normal_motor_velocity_limit_tps` as 100%. Enabling
+**Overdrive** extends the slider without changing the selected percentage.
+With 30 TPS normal and 70 TPS maximum, 100% requests 30 TPS and the rounded
+233% endpoint requests exactly 70 TPS at full input. Disabling overdrive
+caps the selection at 100%. When the limits match, overdrive is unavailable.
 
 Each time you arm, NEXUS reads the wheel geometry and speed limit from the
 running `/core/wheel_command_mapper`. If it cannot confirm those parameters,

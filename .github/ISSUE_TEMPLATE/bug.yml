@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible problem in the workspace, simulation or rover.
+labels: ["bug"]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the branch or commit, affected package and host or rover model.
+      placeholder: develop, core_2027, Gazebo Fortress, Ubuntu 22.04
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the launch command or page and what you did next.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behaviour
+      description: Describe the difference and whether it happens every time.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or screenshots
+      description: Remove PINs, tokens and other private details before posting.

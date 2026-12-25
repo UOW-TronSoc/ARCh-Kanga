@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_DRIVETRAIN_PROFILE,
         help=(
             "Profile id from kanga_core_description "
-            f"(default: {DEFAULT_DRIVETRAIN_PROFILE})"
+            "(defaults to the device Core model)"
         ),
     )
     parser.add_argument(

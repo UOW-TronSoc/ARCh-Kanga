@@ -147,29 +147,23 @@ models through Fortress's
 deformable soil. `kanga_sim` owns the flat smoke-test world and the course
 containing alternating wheel blocks, a berm, incline, and primitive rocks.
 
-`loose_sand` is the project default for every world. Its preliminary values
-assume the wheel-local first friction direction is parallel to the axle. The
-model uses lateral `mu=0.20`, longitudinal `mu=0.55`, lateral compliance
-`0.90`, and longitudinal compliance `0.20`. This deliberately makes lateral
-scrub easier than longitudinal slip so the nearly square differential-drive
-footprint can turn without unrealistic tyre binding. The flat and validation
-world planes also use an isotropic `mu=0.55`; wheel-local settings provide the
-directional behaviour at rover contacts.
+The simulation launch selects hard ground for the flat world, compacted
+sand for validation and loose sand for the dunes. Use `surface_preset` to
+compare surfaces in the same world. The preset applies to all four wheels
+throughout the run, including contacts with obstacles.
 
-These are plausible starting values, not measured soil parameters. In
-Fortress, higher slip compliance reduces the pre-saturation force slope; it
-does not model sinkage, bulldozing, ruts, or displaced soil. The other presets
-remain available only as explicit diagnostic overrides.
+The first friction direction follows the wheel axle. Lower lateral grip
+and higher lateral slip compliance allow the four fixed wheels to scrub
+during a turn. The flat and validation worlds use ground friction coefficients
+of 1.0. The dunes retain 0.55 in both directions.
 
-The smooth cylinder collision is sufficient for basic differential turning,
-where wheel spin supplies longitudinal force and lateral compliance permits
-scrub. It cannot reproduce the 51-degree physical grousers' discrete soil
-engagement or their lateral-force generation. Grouser collision geometry is
-therefore important for believable holonomic strafing and obstacle bite, but
-adding the detailed CAD mesh would increase contact count without making DART's
-rigid surface behave like loose sand. If that fidelity is needed, prefer a
-small compound collision made from repeated primitive grouser bars rather than
-the full visual mesh.
+These are provisional settings for the 2027 barrel geometry. They have
+not been calibrated against the real rover. The model omits sinkage,
+ruts and soil displacement.
+
+The 2027 wheels share a 384-triangle convex barrel collision mesh. Its
+radius tapers from 125 mm at the centre to 110 mm at the edges. The
+grousers are visual only. DART treats the sand terrain as a rigid surface.
 
 Before claiming physical fidelity, record and reproduce:
 
@@ -179,11 +173,9 @@ Before claiming physical fidelity, record and reproduce:
 4. traversal speed and articulation over a measured block or berm.
 
 Change one named preset at a time and retain the raw rover and simulation
-measurements. The smooth collision remains 0.125 m radius while the shared
-controller currently uses a 0.115 m effective rolling radius. Treat that as a
-visible calibration difference. Do not change canonical geometry merely to
-hide it. Primitive compound grousers are a later option if obstacle engagement
-is demonstrably unrealistic.
+measurements. WheelSlip uses the 0.125 m nominal outer radius while the shared
+controller uses a 0.115 m effective rolling radius. Calibrate the rolling
+radius against measured travel.
 
 Noise, latency, cameras, battery/BMS, payloads, raw IMU diagnostics, low-level
 ODrive telemetry, sinkage, ruts, and displaced soil are intentionally deferred.

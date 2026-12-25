@@ -29,6 +29,9 @@ WheelCommandMapper::WheelCommandMapper(const rclcpp::NodeOptions & options)
   this->declare_parameter<double>("half_length");
   this->declare_parameter<double>("half_width");
   this->declare_parameter<double>("effective_wheel_radius_m");
+  // Expose the commissioned speed range to Nexus alongside the wheel geometry.
+  this->declare_parameter<double>("normal_motor_velocity_limit_tps");
+  this->declare_parameter<double>("motor_velocity_limit_tps");
   this->declare_parameter<double>("max_wheel_joint_velocity_rad_s");
   this->declare_parameter<double>("max_wheel_joint_acceleration_rad_s2");
 

@@ -51,7 +51,10 @@ def _launch_setup(context):
         name="wheel_command_mapper",
         # Every physical consumer receives the same effective parameter
         # dictionary. The node declares and reads only the values it uses.
-        parameters=[params, drivetrain.parameters, {"use_sim_time": use_sim_time}],
+        parameters=[params, drivetrain.parameters, {
+            "use_sim_time": use_sim_time,
+            "normal_motor_velocity_limit_tps": drivetrain.motor_limits.normal_motor_velocity_limit_tps,
+        }],
         output="screen",
     )
 

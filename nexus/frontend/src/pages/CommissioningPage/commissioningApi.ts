@@ -12,6 +12,7 @@ export interface Subsystem {
   available: boolean;
   can_interface?: string;
   drivetrain_profile?: string;
+  limits_filename?: string;
   motors: Motor[];
 }
 

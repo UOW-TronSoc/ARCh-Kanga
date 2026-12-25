@@ -27,9 +27,8 @@
       <link name="ground_link">
         <collision name="ground_collision">
           <geometry><plane><normal>0 0 1</normal><size>30 20</size></plane></geometry>
-          <!-- Loose-sand baseline. Wheel-local anisotropy and compliance are
-               applied by the rover simulation wrapper. -->
-          <surface><friction><ode><mu>0.55</mu><mu2>0.55</mu2></ode></friction></surface>
+          <!-- Let the selected wheel preset set both directional friction limits. -->
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
         </collision>
         <visual name="ground_visual">
           <geometry><plane><normal>0 0 1</normal><size>30 20</size></plane></geometry>

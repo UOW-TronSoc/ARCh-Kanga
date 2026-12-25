@@ -90,6 +90,16 @@ describe('LiveTelemetryService', () => {
     expect(live.getSnapshot().connection.phase).toBe('connected');
   });
 
+  it('applies the live overdrive maximum and clamps a reduced range', () => {
+    const live = start();
+    const control = sockets.find((socket) => socket.url.includes('/ws/control'))!;
+    control.server({ type: 'state', role: 'holder', maxSpeedPercent: 350 });
+    live.setSpeedLimit(400);
+    expect(live.getSnapshot().drive.speedLimitPercent).toBe(350);
+    control.server({ type: 'state', role: 'holder', maxSpeedPercent: 133 });
+    expect(live.getSnapshot().drive.speedLimitPercent).toBe(133);
+  });
+
   it('keeps arming across telemetry and sends holder commands', () => {
     const live = start();
     telemetry().server(message({ drivestop: false, closedLoop: true, closedLoopAvailable: true }));

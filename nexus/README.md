@@ -51,10 +51,20 @@ errors. Arming requests closed loop when the drivetrain is idle, then waits
 for the observed mode. Disarming leaves that mode alone. While armed, the
 holder sends `{type: "drive", x, yaw, scale}` at 20 Hz. The server publishes
 `/core/cmd_vel` only for that holder, with drivestop released and closed loop
-confirmed. The speed slider stays on the controlling tab: 0–90% reaches
-`NEXUS_MAX_LINEAR_MPS` and `NEXUS_MAX_YAW_RAD_S` (default 0.3), and 90–100%
-stays there. A 400 ms watchdog publishes zero and requires the operator to arm
-again.
+confirmed. The speed slider stays on the controlling tab. A 400 ms watchdog
+publishes zero and requires the operator to arm again.
+
+Max Speed always uses `normal_motor_velocity_limit_tps` as 100%. Enabling
+**Overdrive** extends the slider without changing the selected percentage.
+With 30 TPS normal and 70 TPS maximum, 100% requests 30 TPS and the rounded
+233% endpoint requests exactly 70 TPS at full input. Disabling overdrive
+caps the selection at 100%. When the limits match, overdrive is unavailable.
+
+When Core starts, NEXUS reads the wheel geometry and speed limits from
+`/core/wheel_command_mapper` and updates the slider in connected tabs.
+It checks again each time you arm. If it cannot confirm those parameters,
+input stays disarmed. After saving new operating limits, relaunch Core and
+arm again. NEXUS can stay running.
 
 W/S command forward and reverse, A/D command yaw, Enter or gamepad B0 arms,
 and Space or B1 asserts stop. Releasing a movement key always clears that
@@ -126,6 +136,10 @@ physical gamepad was attached. Disconnecting one pad while another remains is
 covered by the frontend tests.
 
 ## Commissioning
+
+Commissioning follows the [device Core model](../src/kanga_core/kanga_core_description/README.md#core-models).
+The device selection determines the files that Save and Restore Defaults use.
+A one-off ROS launch override only changes the running stack.
 
 Open **Systems → Commissioning**. Core exposes individual motor files,
 shared settings, and editable soft limits checked against the drivetrain

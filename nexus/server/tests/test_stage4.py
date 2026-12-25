@@ -1,8 +1,9 @@
 import asyncio
+import math
+from unittest.mock import AsyncMock
 
 from nexus_server.control import TRANSFER_BUSY, ControlHub
-from nexus_server.drive_motion import MotionPublisher
-from nexus_server.drive_motion import speed_factor
+from nexus_server.drive_motion import MotionPublisher, overdrive_limits
 from nexus_server.drivestop import DrivestopStore
 from test_stage3 import FakeSocket, FakeWhs
 
@@ -23,11 +24,85 @@ def _ready(stopped: bool = False, closed_loop: bool | None = False):
     return hub, store
 
 
-def test_speed_curve_reaches_full_at_ninety_percent():
-    assert speed_factor(0) == 0
-    assert speed_factor(45) == 0.5
-    assert speed_factor(90) == 1
-    assert speed_factor(100) == 1
+def test_mapper_discovery_updates_open_tabs_before_arming_and_after_restart():
+    async def scenario():
+        hub, _ = _ready(stopped=True)
+        first, second = FakeSocket(), FakeSocket()
+        motion = hub._motion
+        await hub.connect(first)
+        await hub.connect(second)
+        await hub.handle(first, {"type": "take"})
+        responses = iter([None, 30, 30, 20])
+
+        async def read_limits():
+            normal = next(responses)
+            if normal is None:
+                return False
+            motion._normal_fraction = normal / 70
+            return True
+
+        motion.refresh_limits = read_limits
+        await hub._sync_limits()
+        assert first.messages[-1]["maxSpeedPercent"] == 100
+        await hub._sync_limits()
+        for tab in (first, second):
+            assert tab.messages[-1]["maxSpeedPercent"] == 233
+            assert not tab.messages[-1]["armed"]
+        count = len(first.messages)
+        await hub._sync_limits()
+        assert len(first.messages) == count
+        await hub._sync_limits()
+        assert first.messages[-1]["maxSpeedPercent"] == second.messages[-1]["maxSpeedPercent"] == 350
+        assert hub.holder is first
+        assert not hub._whs.calls
+        assert not hub.command_log
+
+    asyncio.run(scenario())
+
+
+def test_unconfirmed_mapper_limits_block_arming_and_retry_reads_again():
+    async def scenario():
+        hub, _ = _ready()
+        holder = FakeSocket()
+        await hub.connect(holder)
+        await hub.handle(holder, {"type": "take"})
+        hub._motion.refresh_limits = AsyncMock(side_effect=[False, True])
+        await hub.handle(holder, {"type": "arm"})
+        assert hub._armed is None
+        assert "limits" in holder.messages[-1]["error"]
+        await hub.handle(holder, {"type": "arm"})
+        assert hub._armed is holder
+        assert hub._motion.refresh_limits.await_count == 2
+
+    asyncio.run(scenario())
+
+
+def test_speed_percent_is_relative_to_normal_and_caps_the_fastest_wheel():
+    motion = MotionPublisher()
+    frames = []
+    motion.set_sink(lambda x, yaw: frames.append((x, yaw)))
+    motion._limits = overdrive_limits({
+        "grouser_angle_deg": 51.0,
+        "max_wheel_joint_velocity_rad_s": 70 * math.tau / 50,
+        "effective_wheel_radius_m": 0.115,
+        "half_length": 0.3185,
+        "half_width": 0.2581,
+    })
+    motion._normal_fraction = 30 / 70
+    assert motion.max_percent == 233
+    angle = math.radians(51)
+    conversion = 50 / (math.tau * 0.115 * math.cos(angle))
+    for scale, expected in [(0, 0), (50, 15), (100, 30), (200, 60), (233, 70), (300, 70)]:
+        for x, yaw in [(1, 0), (0, -1), (-1, 1)]:
+            motion.command(x, yaw, scale)
+            motion.tick()
+            linear, turn = frames[-1]
+            fastest = abs(linear) * math.sin(angle) + abs(turn) * 0.5766
+            assert math.isclose(fastest * conversion, expected)
+    motion._normal_fraction = 20 / 70
+    assert motion.max_percent == 350
+    motion._normal_fraction = 1
+    assert motion.max_percent == 100
 
 
 def test_arm_from_idle_waits_for_observed_closed_loop_and_publishes_no_motion():

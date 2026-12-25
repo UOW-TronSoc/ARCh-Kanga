@@ -88,14 +88,13 @@ def create_app(
             selected.start()
             store.set_ros_available(selected.status().initialized)
             cadence = asyncio.create_task(hub.run())
+            mapper = asyncio.create_task(control.watch_mapper())
             try:
                 yield
             finally:
                 cadence.cancel()
-                try:
-                    await cadence
-                except asyncio.CancelledError:
-                    pass
+                mapper.cancel()
+                await asyncio.gather(cadence, mapper, return_exceptions=True)
                 selected.stop()
         finally:
             handler.detach()

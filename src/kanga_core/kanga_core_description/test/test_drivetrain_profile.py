@@ -92,3 +92,20 @@ capabilities:
     )
     with pytest.raises(DrivetrainProfileError, match="length must exceed"):
         load_drivetrain_profile(bad)
+
+
+def test_device_model_default_and_explicit_launch_override(tmp_path):
+    import shutil
+    from kanga_core_description.core_model import resolve_model
+
+    shutil.copytree(PROFILE.parents[1] / "models", tmp_path / "models")
+    assert resolve_model(config_dir=tmp_path)["core_model"] == "core_2027"
+    device = tmp_path / "core_model.local"
+    device.write_text("core_2026\n")
+    legacy = resolve_model(config_dir=tmp_path)
+    assert legacy["drivetrain_profile"] == "drivetrain_2025"
+    assert legacy["motor_limits"] == "core"
+    assert resolve_model("core_2027", config_dir=tmp_path)["motor_limits"] == "core_2027"
+    device.write_text("")
+    with pytest.raises(ValueError):
+        resolve_model(config_dir=tmp_path)

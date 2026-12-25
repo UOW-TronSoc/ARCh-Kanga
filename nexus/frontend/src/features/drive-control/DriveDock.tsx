@@ -9,8 +9,6 @@ import { canReleaseDrivestop, drivestopPresentation } from './drivestopPresentat
 import styles from './DriveDock.module.css';
 
 const NORMAL_MAX = 100;
-// 100% of the normal scale sits at 40% of the overdrive track.
-const OVERDRIVE_MAX = NORMAL_MAX / 0.4;
 
 export function DriveControlPanel() {
   const drive = useDriveControls();
@@ -18,7 +16,9 @@ export function DriveControlPanel() {
   const service = useAppDataService();
   const control = useAppSnapshot().control;
   const { gamepad } = useOperatorInput();
-  const [overdrive, setOverdrive] = useState(false);
+  const [overdrive, setOverdrive] = useState(drive.speedLimitPercent > NORMAL_MAX);
+  const maximum = drive.maxSpeedPercent ?? NORMAL_MAX;
+  const sliderMax = overdrive ? maximum : NORMAL_MAX;
   const [confirmingRelease, setConfirmingRelease] = useState(false);
   const [confirmingTake, setConfirmingTake] = useState(false);
   const criticalFault = safety.faults.some((fault) => fault.severity === 'critical');
@@ -50,8 +50,16 @@ export function DriveControlPanel() {
           <label htmlFor="speed-limit">Max Speed</label>
           <b className={styles.speedValue}>{drive.speedLimitPercent}%</b>
           <span className={styles.overdriveLabel}>Overdrive</span>
-          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={overdrive ? OVERDRIVE_MAX : NORMAL_MAX} step="10" value={Math.min(drive.speedLimitPercent, overdrive ? OVERDRIVE_MAX : NORMAL_MAX)} onChange={(event) => drive.setSpeedLimit(Number(event.target.value))} />
-          <input className={styles.overdriveCheck} type="checkbox" aria-label="Overdrive" checked={overdrive} onChange={(event) => setOverdrive(event.target.checked)} />
+          <input id="speed-limit" aria-label="Speed limit" type="range" min="0" max={sliderMax}
+            aria-valuetext={`${drive.speedLimitPercent}%`}
+            step={1} value={drive.speedLimitPercent}
+            onChange={(event) => drive.setSpeedLimit(Number(event.target.value))} />
+          <input className={styles.overdriveCheck} type="checkbox" aria-label="Overdrive" disabled={maximum <= NORMAL_MAX} checked={overdrive && maximum > NORMAL_MAX} onChange={(event) => {
+            if (!event.target.checked && drive.speedLimitPercent > NORMAL_MAX) {
+              drive.setSpeedLimit(NORMAL_MAX);
+            }
+            setOverdrive(event.target.checked);
+          }} />
         </div>
 
         <button className={stopState === 'Asserted' ? styles.dangerButton : styles.safe} disabled={stopState === 'Asserted' && !releaseAllowed} onClick={() => {

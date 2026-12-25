@@ -47,8 +47,27 @@ class ControlHub:
     def holder(self) -> Optional[object]:
         return self._holder
 
+    async def watch_mapper(self) -> None:
+        while True:
+            await asyncio.sleep(2.0)
+            if self._clients:
+                await self._sync_limits()
+
+    async def _sync_limits(self) -> None:
+        # A quick restart can replace the mapper without a discovery gap.
+        # Keep the last range while offline and never rescale an armed drive.
+        if self._armed is not None or self._commissioning_gate.locked():
+            return
+        async with self._commissioning_gate:
+            previous = self._motion.max_percent
+            ready = await self._motion.refresh_limits()
+        if ready and self._motion.max_percent != previous:
+            for client in tuple(self._clients):
+                await self._send(client)
+
     async def connect(self, websocket: object) -> None:
         await websocket.accept()
+        await self._sync_limits()
         self._clients.add(websocket)
         await self._send(websocket)
 
@@ -177,9 +196,18 @@ class ControlHub:
             if self._holder is not websocket:
                 await self._send(websocket, error="Only the holder can arm")
                 return
+            if self._armed is websocket:
+                return
             generation = self._arm_generation
             if not self._ready_to_arm():
                 await self._send(websocket, error="Drivetrain is not ready to arm")
+                return
+        limits_ready = await self._motion.refresh_limits()
+        async with self._lock:
+            if self._holder is not websocket or self._arm_generation != generation:
+                return
+            if not limits_ready or not self._ready_to_arm():
+                await self._send(websocket, error="Cannot confirm active drivetrain limits")
                 return
             observed = self._store.read()
             need_mode = observed.closed_loop is not True
@@ -316,6 +344,7 @@ class ControlHub:
                 "type": "state",
                 "role": role,
                 "armed": websocket is self._armed,
+                "maxSpeedPercent": self._motion.max_percent,
                 "notice": notice,
                 "error": error,
             })

@@ -149,7 +149,7 @@ def _launch_setup(context):
             {
                 "wheel_ids": wheel_ids,
                 "can_interface": can_interface,
-                "drivetrain_profile": profile_ref,
+                "drivetrain_profile": profile_ref or drivetrain.profile.profile_id,
                 "motor_limits": str(drivetrain.motor_limits.source_path),
             },
         ],

@@ -14,3 +14,6 @@ compile_commands.json
 /src/vendor/*
 !/src/vendor/README.md
 !/src/vendor/kanga_vendor.repos
+
+# Device-specific Core generation
+/src/kanga_core/kanga_core_description/config/core_model.local

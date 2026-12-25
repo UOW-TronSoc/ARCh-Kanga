@@ -18,6 +18,21 @@ robot model.
 
 ## Core models
 
+Core launch, Gazebo, the launch agent and Commissioning use `core_2027` by
+default. For the older rover, run this once from that device's workspace root
+before building or starting services.
+
+```bash
+echo core_2026 > src/kanga_core/kanga_core_description/config/core_model.local
+```
+
+Git ignores this file. Its single line is a model name from `config/models/`.
+On a symlink install, restart Core and NEXUS after a change. For a copied
+install, rebuild the description package first. Run
+`ros2 run kanga_core_description inspect_drivetrain` to check the selection.
+An explicit launch argument applies to that launch only. Commissioning always
+edits the device default's operating limits.
+
 ### `core_2027` (default)
 
 The model files under `config/models/` pair each Core with its drivetrain,
@@ -28,8 +43,10 @@ Conflicting model and profile arguments fail at launch.
 
 The 2027 visuals use the validated Kanga visualiser's optimised GLBs.
 Install Git LFS and run `git lfs pull` before building a fresh checkout.
-Fortress uses STL copies of the same triangles. Both descriptions use
-primitive collisions, including 125 mm radius wheels with 160 mm wide tyres.
+Fortress uses STL copies of the same visual triangles. Each 2027 wheel uses
+the same smooth barrel collision mesh with a 125 mm outer radius and a
+160 mm width. The angled grousers are visual only. Other links use primitive
+collisions.
 The 115 mm effective rolling radius belongs to the controller. The measured
 CAD axle spacing is 622.851 mm. The configured envelope and wheel diameter
 give a nominal 637 mm wheelbase for the controller.
@@ -212,23 +229,22 @@ into controller or drive YAML files.
 
 ## Editable motor limits
 
-The physical profile values are hard ceilings. Normal operating values live in
-[`config/motor_limits/core_2027.yaml`](config/motor_limits/core_2027.yaml) so an operator
-can lower them without rewriting the rover's physical description. The initial
-values match the `drivetrain_2027` ceilings:
+The 2027 operating limits live in
+[`config/motor_limits/core_2027.yaml`](config/motor_limits/core_2027.yaml).
+Commissioning restores the factory copy from `config/defaults/motor_limits/`.
 
-- `motor_velocity_limit_tps: 70.0`
-- `motor_acceleration_limit_tps_s: 80.0`
+- `normal_motor_velocity_limit_tps` sets the Nexus 100% speed (30 TPS).
+  Only the wheel mapper exposes this value to Nexus. It leaves the S1
+  configuration and direct ROS velocity commands unchanged.
+- `motor_velocity_limit_tps` caps the drivetrain including overdrive (70 TPS).
+- `motor_acceleration_limit_tps_s` sets the motor ramp (80 TPS/s²).
 
-`load_effective_drivetrain_configuration()` validates both numbers as finite
-and positive, rejects values above the selected profile, then recalculates the
-wheel-joint velocity and acceleration parameters. Physical controller, drive,
-and commissioning launches all use that same effective dictionary.
-
-Runtime nodes read the file only at launch. Saving a lower value therefore
-requires a core relaunch; saving or calibrating a motor also writes the same
-validated limits to that ODrive. The factory baseline used by the future
-browser Restore Defaults action is under `config/defaults/motor_limits/`.
+All three values must be positive. Normal speed cannot exceed the operating
+velocity limit. The operating velocity and ramp cannot exceed the drivetrain
+profile ceilings. Older files without a normal speed use the lower of 30 TPS
+and the operating limit. Relaunch Core and re-arm Nexus after editing.
+Only the operating velocity and ramp are passed to the S1 configuration
+generator when saving or calibrating a motor.
 
 ## 2026 migration provenance
 

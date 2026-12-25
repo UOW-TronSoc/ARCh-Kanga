@@ -64,6 +64,7 @@ export interface ConnectionState {
 
 export interface DriveControlState {
   speedLimitPercent: number;
+  maxSpeedPercent?: number;
   inputArmed: boolean;
 }
 

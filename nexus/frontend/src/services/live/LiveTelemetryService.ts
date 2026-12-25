@@ -139,7 +139,11 @@ export class LiveTelemetryService implements AppDataService {
           notice: message.notice,
           error: message.error,
         },
-        drive: { ...this.snapshot.drive, inputArmed: message.armed === true },
+        drive: {
+          inputArmed: message.armed === true,
+          maxSpeedPercent: message.maxSpeedPercent,
+          speedLimitPercent: Math.min(this.snapshot.drive.speedLimitPercent, message.maxSpeedPercent),
+        },
       };
       this.emit();
     };
@@ -156,7 +160,7 @@ export class LiveTelemetryService implements AppDataService {
     };
   }
   setSpeedLimit = (percent: number) => {
-    const speedLimitPercent = Math.max(0, Math.min(250, percent));
+    const speedLimitPercent = Math.max(0, Math.min(this.snapshot.drive.maxSpeedPercent ?? 100, percent));
     this.snapshot = { ...this.snapshot, drive: { ...this.snapshot.drive, speedLimitPercent } };
     this.emit();
   };
@@ -264,11 +268,13 @@ function parseMessage(raw: string): TelemetryMessage | null {
   }
 }
 
-function parseControl(raw: string): { role: 'observer' | 'holder'; notice: string | null; error: string | null; armed: boolean } | null {
+function parseControl(raw: string): { role: 'observer' | 'holder'; notice: string | null; error: string | null; armed: boolean; maxSpeedPercent: number } | null {
   try {
-    const parsed = JSON.parse(raw) as { type?: string; role?: string; notice?: string | null; error?: string | null; armed?: boolean };
+    const parsed = JSON.parse(raw) as { type?: string; role?: string; notice?: string | null; error?: string | null; armed?: boolean; maxSpeedPercent?: number };
     if (parsed.type !== 'state' || (parsed.role !== 'observer' && parsed.role !== 'holder')) return null;
-    return { role: parsed.role, notice: parsed.notice ?? null, error: parsed.error ?? null, armed: parsed.armed === true };
+    const maxSpeedPercent = typeof parsed.maxSpeedPercent === 'number' && Number.isSafeInteger(parsed.maxSpeedPercent)
+      ? Math.max(100, parsed.maxSpeedPercent) : 100;
+    return { maxSpeedPercent, role: parsed.role, notice: parsed.notice ?? null, error: parsed.error ?? null, armed: parsed.armed === true };
   } catch {
     return null;
   }

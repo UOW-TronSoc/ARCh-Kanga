@@ -42,16 +42,9 @@
 
     <link name="${prefix}top_payload_mount"/>
     <joint name="${prefix}top_payload_mount_frame" type="fixed">
-      <origin xyz="0.2315 -0.1475 0.1212" rpy="0 0 0"/>
+      <origin xyz="0.2315 -0.1575 0.1212" rpy="0 0 0"/>
       <parent link="${prefix}kanga_core"/>
       <child link="${prefix}top_payload_mount"/>
-    </joint>
-
-    <link name="${prefix}front_payload_mount"/>
-    <joint name="${prefix}front_payload_mount_frame" type="fixed">
-      <origin xyz="0.2315 0 0.0612" rpy="0 0 0"/>
-      <parent link="${prefix}kanga_core"/>
-      <child link="${prefix}front_payload_mount"/>
     </joint>
 
     <link name="${prefix}kanga_core">
@@ -267,7 +260,9 @@
       <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589072 8.173649897e-07 -1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
       <collision>
         <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
-        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+        <geometry>
+          <mesh filename="package://kanga_core_description/meshes/core_2027/collision/WheelBarrel.stl"/>
+        </geometry>
       </collision>
     </link>
 
@@ -305,7 +300,9 @@
       <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="3.58111019e-06 -8.17364983e-07 1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
       <collision>
         <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
-        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+        <geometry>
+          <mesh filename="package://kanga_core_description/meshes/core_2027/collision/WheelBarrel.stl"/>
+        </geometry>
       </collision>
     </link>
 
@@ -343,7 +340,9 @@
       <xacro:part_2027 file="WheelTPEGrowserMirrored" xyz="0 5.75302e-05 0.0437" rpy="-3.141589782 -2.290205957e-06 -0.897597901" rgba="0.156863 0.156863 0.156863 1"/>
       <collision>
         <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
-        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+        <geometry>
+          <mesh filename="package://kanga_core_description/meshes/core_2027/collision/WheelBarrel.stl"/>
+        </geometry>
       </collision>
     </link>
 
@@ -381,7 +380,9 @@
       <xacro:part_2027 file="WheelTPEGrowser" xyz="0 5.75302e-05 0.0437" rpy="3.58111019e-06 -8.17364983e-07 1.795195802" rgba="0.156863 0.156863 0.156863 1"/>
       <collision>
         <origin xyz="0 0 -0.0363" rpy="0 0 0"/>
-        <geometry><cylinder radius="0.125" length="0.160"/></geometry>
+        <geometry>
+          <mesh filename="package://kanga_core_description/meshes/core_2027/collision/WheelBarrel.stl"/>
+        </geometry>
       </collision>
     </link>
   </xacro:macro>

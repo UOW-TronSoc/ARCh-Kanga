@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmationPanel } from '../../components/ui/ConfirmationPanel';
 import { Panel } from '../../components/ui/Panel';
 import { ConfigEditor } from './ConfigEditor';
-import { CoreInformation } from './CoreInformation';
 import { JobProgress } from './JobProgress';
 import { errorMessage, isActive, request, write, type ConfigDocument, type Job, type JobAction, type Operation, type Subsystem } from './commissioningApi';
 import { useCommissioningJob } from './useCommissioningJob';
@@ -17,8 +16,7 @@ const tabs = { motor: 'Individual motor', shared: 'Shared settings', limits: 'Co
 interface LaunchStatus { id: string; state: string; started_at: string | null }
 type Tab = keyof typeof tabs;
 
-type Limits = NonNullable<ConfigDocument['core_info']>;
-type Preview = { path: string; draft: string; limits?: Limits; error?: string };
+type Preview = { path: string; draft: string; error?: string };
 
 function useCorePreview(path: string, draft?: string) {
   const [result, setResult] = useState<Preview>();
@@ -27,8 +25,8 @@ function useCorePreview(path: string, draft?: string) {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const limits = await write<Limits>(path + '/preview', 'POST', { content: draft }, controller.signal);
-        if (!controller.signal.aborted) setResult({ path, draft, limits });
+        await write<unknown>(path + '/preview', 'POST', { content: draft }, controller.signal);
+        if (!controller.signal.aborted) setResult(undefined);
       } catch (error) {
         if (!controller.signal.aborted) setResult({ path, draft, error: errorMessage(error) });
       }
@@ -251,7 +249,6 @@ export function CommissioningPage() {
               'Assert drivestop first. Each operation releases it, then reasserts it.'}</p>
           </div>
         </Panel>
-        {tab === 'limits' && doc?.core_info && <CoreInformation info={doc.core_info} preview={preview?.limits} />}
         {preview?.error && !actionError && <div className={styles.error}>{preview.error}</div>}
         {job && <JobProgress job={job} busy={busy} error={active ? actionError || connectionError : ''} onAction={update}/>}
       </div>

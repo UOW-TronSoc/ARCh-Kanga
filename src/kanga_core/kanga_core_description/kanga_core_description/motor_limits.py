@@ -184,6 +184,17 @@ def effective_parameters(profile: DrivetrainProfile, velocity: float, accelerati
     return parameters
 
 
+def grouser_speed_estimates(parameters):
+    """Project the no-slip rim speed along the assumed grouser normal.
+
+    Zero degrees means a bar across the direction of travel. These geometric
+    components do not model slip and must never be used to scale commands.
+    """
+    angle = math.radians(parameters["grouser_angle_deg"])
+    speed = parameters["max_wheel_joint_velocity_rad_s"] * parameters["effective_wheel_radius_m"]
+    return speed, speed * math.cos(angle), speed * math.sin(angle)
+
+
 def command_limits(parameters):
     """Pure-axis saturation thresholds from kanga_core_controller/kinematics.cpp."""
     angle = math.radians(parameters["grouser_angle_deg"])

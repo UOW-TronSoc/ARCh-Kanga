@@ -245,13 +245,16 @@ class CommissioningConfigTests(unittest.TestCase):
         original = self.store.read_soft_limits("core")
         self.assertEqual(original["core_info"]["max_percent"], 233)
         content = (original["content"].replace("70.0", "75.0").replace("80.0", "90.0")
-                   .replace("wheel_diameter_m: 0.230", "wheel_diameter_m: 0.240"))
+                   .replace("wheel_diameter_m: 0.250", "wheel_diameter_m: 0.260"))
         saved = self.store.write_soft_limits("core", content, original["revision"])
         self.assertEqual(saved["values"]["motor_velocity_limit_tps"], 75.0)
         self.assertEqual(saved["hard_maxima"]["motor_acceleration_limit_tps_s"], 90.0)
         self.assertEqual(saved["core_info"]["max_percent"], 250)
         self.assertAlmostEqual(saved["core_info"]["wheel_rpm"], 90)
         self.assertAlmostEqual(saved["core_info"]["lateral_m_s"], 1.08384947)
+        self.assertAlmostEqual(saved["core_info"]["perpendicular_m_s"], 1.08384947)
+        self.assertAlmostEqual(saved["core_info"]["overall_length_mm"], 877)
+        self.assertAlmostEqual(saved["core_info"]["wheelbase_mm"], 617)
         self.assertGreater(saved.pop("settings_changed_at_ms"), 0)
         self.assertEqual(saved, self.store.read_soft_limits("core"))
         self.assertEqual(original["default_content"], saved["default_content"])
@@ -276,7 +279,7 @@ class CommissioningConfigTests(unittest.TestCase):
         data = original["content"]
         for invalid in (
             data.replace("30.0", "71.0"), data.replace("70.0", ".inf"),
-            data.replace("80.0", "0"), data.replace("0.867", "0.1"),
+            data.replace("80.0", "0"), data.replace("wheelbase_m: 0.617", "wheelbase_m: 0"),
             data.replace("limited_holonomic: true", "limited_holonomic: 1"),
             data + "  extra: 1\n", data + "  limited_holonomic: false\n",
             data.replace("axis_pitch_deg", "missing"),

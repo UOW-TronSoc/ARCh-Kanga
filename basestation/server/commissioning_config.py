@@ -361,11 +361,19 @@ def _parse_core(content: str, default_content: str, path: Path):
 
 def _core_info(p: dict, values: dict[str, float]) -> dict:
     forward, lateral, yaw = motor_limits.command_limits(p)
+    reference, projected_x, projected_y = motor_limits.grouser_speed_estimates(p)
     fraction = values[NORMAL_SPEED] / values["motor_velocity_limit_tps"]
     return {
         "max_percent": round(100 / fraction),
         "wheel_acceleration_rad_s2": p["max_wheel_joint_acceleration_rad_s2"],
         "wheel_rpm": p["max_wheel_joint_velocity_rad_s"] * 30 / math.pi,
+        "wheelbase_mm": 2000 * p["half_length"],
+        "track_mm": 2000 * p["half_width"],
+        "overall_length_mm": 1000 * p["overall_wheel_envelope_length_m"],
+        "overall_width_mm": 1000 * p["overall_wheel_envelope_width_m"],
+        "perpendicular_m_s": reference,
+        "projected_forward_m_s": projected_x,
+        "projected_lateral_m_s": projected_y,
         "forward_m_s": forward,
         "lateral_m_s": lateral,
         "yaw_rad_s": yaw,

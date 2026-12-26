@@ -96,7 +96,7 @@ def test_unknown_fields_are_rejected_as_likely_typos(tmp_path):
 def test_core_profile_is_the_motor_configuration(tmp_path):
     profile = PROFILE.with_name("core.yaml")
     effective = load_effective_drivetrain_configuration(profile)
-    assert effective.parameters["half_length"] == pytest.approx(0.3185)
+    assert effective.parameters["half_length"] == pytest.approx(0.3085)
     assert effective.parameters["half_width"] == pytest.approx(0.2581)
     assert effective.parameters["max_wheel_joint_velocity_rad_s"] == pytest.approx(8.79645943)
     assert effective.motor_limits.source_path == profile.resolve()
@@ -118,3 +118,15 @@ def test_core_settings_drive_runtime_limits(tmp_path):
     profile.write_text(original.replace("30.0", "71"))
     with pytest.raises(ValueError, match="exceeds"):
         load_effective_drivetrain_configuration(profile)
+
+
+@pytest.mark.parametrize("angle", [0, 1, 51, 90])
+def test_speed_projections_are_bounded_and_do_not_set_command_limits(angle):
+    from kanga_core_description.motor_limits import grouser_speed_estimates
+
+    p = load_effective_drivetrain_configuration(PROFILE.with_name("core.yaml")).parameters
+    speed, forward, lateral = grouser_speed_estimates(dict(p, grouser_angle_deg=angle))
+    assert speed == pytest.approx(1.011592834)
+    assert forward == pytest.approx(speed * math.cos(math.radians(angle)))
+    assert lateral == pytest.approx(speed * math.sin(math.radians(angle)))
+    assert math.hypot(forward, lateral) == pytest.approx(speed)

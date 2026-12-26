@@ -171,8 +171,6 @@ def parse_drivetrain_profile(raw: Any, path: Path) -> DrivetrainProfile:
     _positive_number(parameters, "wheel_joint_effort_limit_nm")
     wheel_diameter = _positive_number(parameters, "wheel_diameter_m")
     wheel_width = _positive_number(parameters, "wheel_width_m")
-    overall_length = _positive_number(parameters, "overall_wheel_envelope_length_m")
-    overall_width = _positive_number(parameters, "overall_wheel_envelope_width_m")
     grouser_angle = _positive_number(parameters, "grouser_angle_deg")
     _positive_number(parameters, "suspension_linkage_l1_mm")
     _positive_number(parameters, "suspension_linkage_l2_mm")
@@ -193,14 +191,19 @@ def parse_drivetrain_profile(raw: Any, path: Path) -> DrivetrainProfile:
             if type(value) is int and name != "diff_bar_encoder_zero_count":
                 parameters[name] = float(value)
 
-    if overall_length <= wheel_diameter:
-        raise DrivetrainProfileError(
-            "overall wheel envelope length must exceed wheel diameter"
-        )
-    if overall_width <= wheel_width:
-        raise DrivetrainProfileError(
-            "overall wheel envelope width must exceed wheel width"
-        )
+    if profile_id == "core":
+        # A wider tyre grows outward from each fixed inner face.
+        wheelbase = _positive_number(parameters, "wheelbase_m")
+        track = _positive_number(parameters, "inner_wheel_gap_m") + wheel_width
+        parameters["overall_wheel_envelope_length_m"] = wheelbase + wheel_diameter
+        parameters["overall_wheel_envelope_width_m"] = track + wheel_width
+    else:
+        wheelbase = _positive_number(parameters, "overall_wheel_envelope_length_m") - wheel_diameter
+        track = _positive_number(parameters, "overall_wheel_envelope_width_m") - wheel_width
+        if wheelbase <= 0:
+            raise DrivetrainProfileError("overall wheel envelope length must exceed wheel diameter")
+        if track <= 0:
+            raise DrivetrainProfileError("overall wheel envelope width must exceed wheel width")
 
     theta_rad = math.radians(grouser_angle)
     if abs(math.cos(theta_rad)) < 1e-9:
@@ -213,8 +216,8 @@ def parse_drivetrain_profile(raw: Any, path: Path) -> DrivetrainProfile:
     parameters["effective_wheel_radius_m"] = (
         radius_override if radius_override is not None else wheel_diameter / 2.0
     )
-    parameters["half_length"] = (overall_length - wheel_diameter) / 2.0
-    parameters["half_width"] = (overall_width - wheel_width) / 2.0
+    parameters["half_length"] = wheelbase / 2.0
+    parameters["half_width"] = track / 2.0
     parameters["max_wheel_joint_velocity_rad_s"] = (
         motor_limit_tps * 2.0 * math.pi / ratio
     )

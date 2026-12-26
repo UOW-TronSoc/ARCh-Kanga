@@ -45,6 +45,12 @@ def test_commissioning_session_files_and_sequence(tmp_path):
         preview = client.post(path + "/preview", json={"content": draft})
         assert preview.status_code == 200
         assert preview.json()["max_percent"] == 250
+        angled = doc["content"].replace("grouser_angle_deg: 51.0", "grouser_angle_deg: 1.0")
+        limits = client.post(path + "/preview", json={"content": angled}).json()
+        assert limits["perpendicular_m_s"] == doc["core_info"]["perpendicular_m_s"]
+        assert 1.01 < limits["projected_forward_m_s"] < limits["perpendicular_m_s"]
+        assert 0 < limits["projected_lateral_m_s"] < 0.02
+        assert limits["forward_m_s"] > 57  # Existing controller saturation threshold.
         assert client.post(path + "/preview", json={"content": "["}).status_code == 422
         assert client.get(path).json() == doc
         body = {"revision": doc["revision"], "content": doc["content"] + "\n"}

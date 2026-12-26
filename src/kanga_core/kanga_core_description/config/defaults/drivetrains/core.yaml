@@ -17,12 +17,14 @@ drivetrain:
   wheel_joint_effort_limit_nm: 1000.0
 
 wheel_geometry:
-  wheel_diameter_m: 0.230
+  # Outside diameter including grouser tips.
+  wheel_diameter_m: 0.250
   # Calibrated distance per wheel radian, independent of wheel diameter.
   effective_rolling_radius_m: 0.115
   wheel_width_m: 0.160
-  overall_wheel_envelope_length_m: 0.867
-  overall_wheel_envelope_width_m: 0.6762
+  # Fixed axle spacing and distance between the two inner wheel faces.
+  wheelbase_m: 0.617
+  inner_wheel_gap_m: 0.3562
   grouser_angle_deg: 51.0
 
 suspension:

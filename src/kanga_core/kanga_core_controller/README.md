@@ -1,5 +1,24 @@
 # kanga_core_controller
 
+## TODO — Clean up and document the Core controller
+
+> **The drivetrain inspection estimates are invalid as predictions of ground speed.**
+> Keep them out of NEXUS until the model has been checked against rover measurements.
+
+- [ ] Trace one NEXUS input and one direct `/core/cmd_vel` command through
+      acceleration limiting, wheel mixing, saturation, gearbox conversion
+      and ODrive output. Document units, wheel order and sign conventions.
+- [ ] Document which settings affect steady wheel speed, acceleration and
+      display values. Resolve the grouser angle reference, rolling radius
+      and the discrepancy between nominal and CAD axle spacing.
+- [ ] Give the controller ownership of command limits and remove duplicate
+      kinematic calculations from NEXUS and the inspection tools.
+- [ ] Record the current forward, lateral and yaw wheel patterns as a
+      regression baseline. Compare commanded and measured chassis motion
+      on carpet and sand before changing the mixer or adding feedback.
+
+## Overview
+
 Turns “drive the robot this way” into “spin each wheel at this speed”.
 
 If you are new to ROS: this package is a **node** that listens on `/core/cmd_vel`

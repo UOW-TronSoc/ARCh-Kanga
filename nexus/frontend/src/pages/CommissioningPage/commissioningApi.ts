@@ -21,14 +21,6 @@ export interface ConfigDocument {
   default_content: string;
   revision: string;
   settings_changed_at_ms?: number;
-  core_info?: {
-    max_percent: number;
-    wheel_acceleration_rad_s2: number;
-    wheel_rpm: number;
-    forward_m_s: number;
-    lateral_m_s: number;
-    yaw_rad_s: number;
-  };
   hard_maxima?: Record<string, number>;
 }
 

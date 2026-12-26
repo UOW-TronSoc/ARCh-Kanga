@@ -32,10 +32,6 @@
 .body :where(h3, p, hr, ul) { margin: 0; }
 .body .error { margin: 0; }
 
-.info { display: grid; gap: .65rem; margin: 0; padding: 1rem; font-size: .82rem; }
-.info div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; }
-.info dt { color: var(--text-secondary); }
-.info dd { margin: 0; font-family: var(--font-mono); }
 
 /* Use identical wrapping and scrollbar widths for the text and colour layers. */
 .editor { resize: vertical; overflow: hidden; min-height: 14rem; display: block; position: relative; min-width: 0; background: var(--background); border-radius: var(--radius-md); }
@@ -98,7 +94,6 @@
   .restart button { grid-column: 3; grid-row: 1; }
 }
 
-.info dd span { color: var(--text-muted); }
 .line { display: block; position: relative; }
 .line::before {
   content: attr(data-line);

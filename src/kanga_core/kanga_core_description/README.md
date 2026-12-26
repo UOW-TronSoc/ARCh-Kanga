@@ -48,8 +48,8 @@ the same smooth barrel collision mesh with a 125 mm outer radius and a
 160 mm width. The angled grousers are visual only. Other links use primitive
 collisions.
 The 115 mm effective rolling radius belongs to the controller. The measured
-CAD axle spacing is 622.851 mm. The configured envelope and wheel diameter
-give a nominal 637 mm wheelbase for the controller.
+CAD axle spacing is 622.851 mm. The controller retains the nominal 617 mm
+wheelbase from the 867 mm envelope minus the 250 mm outside diameter.
 
 ```bash
 ros2 run kanga_core_description inspect_drivetrain
@@ -195,7 +195,7 @@ is intentionally excluded.
 is the editable Core 2027 configuration. It includes
 
 - wheel diameter and width
-- overall wheel-envelope length and width
+- fixed wheelbase and gap between inner tyre faces
 - grouser angle and limited-holonomic hardware capability
 - motor revolutions per wheel revolution
 - normal and maximum motor speed and the acceleration ramp in turns/s and turns/s²
@@ -213,7 +213,7 @@ and reads only the entries it needs.
 
 ## Editing Core settings
 
-In NEXUS, open **Systems → Commissioning → Core limits**. Core 2027 uses
+In NEXUS, open **Systems → Commissioning → Core settings**. Core 2027 uses
 `config/drivetrains/core.yaml` for geometry, suspension, capabilities and motor
 limits. **Restore defaults** stages `config/defaults/drivetrains/core.yaml`.
 The factory values are defaults, not independently verified hardware ratings.
@@ -223,8 +223,15 @@ The factory values are defaults, not independently verified hardware ratings.
 - `motor_acceleration_limit_tps_s` sets the motor ramp (80 turns/s²).
 
 In `wheel_geometry`, `effective_rolling_radius_m` calibrates distance per
-wheel radian independently of `wheel_diameter_m`. Changing the diameter
-still changes the wheelbase derived from the overall envelope length.
+wheel radian independently of `wheel_diameter_m`. The outside length is the
+fixed wheelbase plus the diameter including grouser tips. With fixed inner
+faces, track equals `inner_wheel_gap_m` plus one tyre width, and outside
+width equals the gap plus two tyre widths.
+
+The speed projections in `inspect_drivetrain` are invalid as predictions of
+ground speed. The pure-axis limits describe controller saturation only.
+See the [controller cleanup TODO](../kanga_core_controller/README.md).
+
 The Gazebo collision radius is configured separately.
 
 The `suspension` section uses millimetres and degrees. The loader converts
@@ -233,8 +240,8 @@ names. The encoder fields and the `imu` measurement variances configure the
 onboard CAN bridge. They do not change ESP32 firmware.
 
 Use positive finite motor limits. Normal speed cannot exceed maximum speed.
-The editor validates the complete file before saving. The calculated limits
-reflect saved settings. Relaunch Core and re-arm drive input to use them.
+The editor validates the complete file before saving.
+Relaunch Core and re-arm drive input to apply saved settings.
 Writing motor settings to the ODrives is a separate commissioning operation.
 
 Core 2026 retains `config/drivetrains/drivetrain_2025.yaml` and its separate

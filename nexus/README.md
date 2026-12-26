@@ -142,9 +142,9 @@ The device selection determines the files that Save and Restore Defaults use.
 A one-off ROS launch override only changes the running stack.
 
 Open **Systems → Commissioning**. Core exposes individual motor files,
-shared settings and the **Core limits** tab. On Core 2027 this tab edits
+shared settings and the **Core settings** tab. On Core 2027 this tab edits
 `config/drivetrains/core.yaml`, including suspension, geometry, capabilities
-and motor settings. The calculated limits update after saving. Core 2026
+and motor settings. Core 2026
 retains its separate operating limits and profile ceilings.
 **Restore defaults** stages a draft. **Reset** returns to the
 last loaded version. **Save file** validates and atomically replaces the active

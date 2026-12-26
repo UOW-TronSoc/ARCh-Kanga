@@ -118,7 +118,6 @@ def test_core_calibration_maps_to_ros_parameters(tmp_path):
     edited = settings.read_text().replace("encoder_zero_count: 1063", "encoder_zero_count: 819")
     edited = edited.replace("encoder_inverted: false", "encoder_inverted: true")
     edited = edited.replace("orientation_variance: 0.01", "orientation_variance: 0.02")
-    edited = edited.replace("wheel_diameter_m: 0.230", "wheel_diameter_m: 0.250")
     profile = tmp_path / "core.yaml"
     profile.write_text(edited)
     params = load_drivetrain_profile(profile).parameters
@@ -130,3 +129,15 @@ def test_core_calibration_maps_to_ros_parameters(tmp_path):
     assert params["effective_wheel_radius_m"] == 0.115
     profile.write_text(edited.replace("effective_rolling_radius_m: 0.115", "effective_rolling_radius_m: 0.125"))
     assert load_drivetrain_profile(profile).parameters["effective_wheel_radius_m"] == 0.125
+
+
+def test_core_wheels_grow_outward_from_fixed_mounts(tmp_path):
+    path = tmp_path / "core.yaml"
+    settings = (PROFILE.parents[1] / "defaults/drivetrains/core.yaml").read_text()
+    path.write_text(settings.replace("wheel_diameter_m: 0.250", "wheel_diameter_m: 0.270")
+                    .replace("wheel_width_m: 0.160", "wheel_width_m: 0.180"))
+    params = load_drivetrain_profile(path).parameters
+    assert 2 * params["half_length"] == pytest.approx(0.617)
+    assert 2 * params["half_width"] == pytest.approx(0.5362)
+    assert params["overall_wheel_envelope_length_m"] == pytest.approx(0.887)
+    assert params["overall_wheel_envelope_width_m"] == pytest.approx(0.7162)

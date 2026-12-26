@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Display configured limits without starting ROS or contacting hardware."""
 
+# TODO: The current grouser projections are invalid as predictions of rover
+# ground speed. Revisit the angle convention and validate against measured
+# motion before using these estimates. Command limits describe saturation only.
+
 import argparse
 import math
 
 from kanga_core_description.core_model import resolve_model
-from kanga_core_description.motor_limits import command_limits, load_effective_drivetrain_configuration
+from kanga_core_description.motor_limits import (
+    command_limits,
+    grouser_speed_estimates,
+    load_effective_drivetrain_configuration,
+)
 
 
 def main():
@@ -23,15 +31,21 @@ def main():
         parser.error(str(exc))
     p = config.parameters
     forward, lateral, yaw = command_limits(p)
+    reference, projected_x, projected_y = grouser_speed_estimates(p)
     print(f"""{model['core_model']} / {config.profile.profile_id}
 Wheel diameter {p['wheel_diameter_m'] * 1000:g} mm, width {p['wheel_width_m'] * 1000:g} mm
 Effective radius {p['effective_wheel_radius_m'] * 1000:g} mm
 Wheelbase {2000*p['half_length']:g} mm, track {2000*p['half_width']:g} mm
+Outside envelope {1000*p['overall_wheel_envelope_length_m']:g} × {1000*p['overall_wheel_envelope_width_m']:g} mm
 Grouser angle {p['grouser_angle_deg']:g} deg
 Reduction {p['motor_revolutions_per_wheel_revolution']:g}:1
 Motor {p['motor_velocity_limit_tps']:g} turns/s, {p['motor_acceleration_limit_tps_s']:g} turns/s²
 Wheel {p['max_wheel_joint_velocity_rad_s']:.4f} rad/s, {p['max_wheel_joint_acceleration_rad_s2']:.4f} rad/s²
 Wheel speed {p['max_wheel_joint_velocity_rad_s']*30/math.pi:g} RPM
+Geometric estimates (0 deg across travel, no slip)
+  Perpendicular grouser speed {reference:.4f} m/s
+  Forward projection {projected_x:.4f} m/s
+  Lateral projection {projected_y:.4f} m/s
 Pure-axis command limits
   Forward {forward:.4f} m/s
   Lateral {lateral:.4f} m/s

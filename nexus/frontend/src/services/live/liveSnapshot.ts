@@ -23,7 +23,7 @@ export function createWaitingLiveSnapshot(): AppSnapshot {
         rollDeg: null,
         pitchDeg: null,
         linearSpeedMps: null,
-        yawRateDegS: 0,
+        yawRateDegS: null,
       },
       wheels: [],
       suspension: [],

@@ -34,7 +34,7 @@ export interface RoverSnapshot {
     rollDeg: number | null;
     pitchDeg: number | null;
     linearSpeedMps: number | null;
-    yawRateDegS: number;
+    yawRateDegS: number | null;
   };
   wheels: JointState[];
   suspension: JointState[];

@@ -40,6 +40,7 @@ export function TelemetryRail() {
         <summary><span><Activity size={14} />MOTION</span><ChevronDown size={14} /></summary>
         <dl className={styles.readings}>
           <div><dt>Ground speed</dt><dd>{format(rover.body.linearSpeedMps, 2)} <small>m/s</small></dd></div>
+          <div><dt>Yaw rate</dt><dd>{format(rover.body.yawRateDegS)} <small>°/s</small></dd></div>
           <div><dt>Roll</dt><dd>{format(rover.body.rollDeg)}°</dd></div>
           <div><dt>Pitch</dt><dd>{format(rover.body.pitchDeg)}°</dd></div>
         </dl>

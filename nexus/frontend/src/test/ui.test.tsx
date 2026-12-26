@@ -268,10 +268,10 @@ describe('Kanga operator shell', () => {
     expect(screen.getByText('OFFLINE')).toBeVisible();
     expect(screen.getByRole('img', { name: 'Battery unknown' })).toBeVisible();
     expect(screen.getByTitle('Ping')).toHaveTextContent('—');
-    for (const label of ['Battery', 'Current draw', 'Latency', 'Telemetry', 'Ground speed', 'Roll', 'Pitch']) {
+    for (const label of ['Battery', 'Current draw', 'Latency', 'Telemetry', 'Ground speed', 'Yaw rate', 'Roll', 'Pitch']) {
       expect(screen.getByText(label).nextElementSibling).toHaveTextContent('—');
     }
-    expect(screen.queryByText(/yaw/i)).toBeNull();
+    expect(screen.queryByText(/^yaw$/i)).toBeNull();
     expect(screen.getByRole('button', { name: 'Assert stop' })).toHaveTextContent('Unknown');
 
     act(() => {

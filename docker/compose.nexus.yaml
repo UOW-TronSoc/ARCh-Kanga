@@ -18,6 +18,7 @@ services:
       - ..:/workspace:ro
       - ../src/kanga_core/kanga_core_drive/config/motors:/workspace/src/kanga_core/kanga_core_drive/config/motors
       - ../src/kanga_core/kanga_core_description/config/motor_limits:/workspace/src/kanga_core/kanga_core_description/config/motor_limits
+      - ../src/kanga_core/kanga_core_description/config/drivetrains:/workspace/src/kanga_core/kanga_core_description/config/drivetrains
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
       RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}

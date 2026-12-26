@@ -142,10 +142,19 @@ The device selection determines the files that Save and Restore Defaults use.
 A one-off ROS launch override only changes the running stack.
 
 Open **Systems → Commissioning**. Core exposes individual motor files,
-shared settings, and editable soft limits checked against the drivetrain
-profile. **Restore defaults** stages a draft. **Reset** returns to the
+shared settings and the **Core limits** tab. On Core 2027 this tab edits
+`config/drivetrains/core.yaml`, including suspension, geometry, capabilities
+and motor settings. The calculated limits update after saving. Core 2026
+retains its separate operating limits and profile ceilings.
+**Restore defaults** stages a draft. **Reset** returns to the
 last loaded version. **Save file** validates and atomically replaces the active
 file. The revision check rejects a save if the file changed since it was loaded.
+
+When upgrading a 2027 workspace, preserve local edits to the old limits
+and profile files. Transfer those settings into the corresponding groups
+in `config/drivetrains/core.yaml` and remove any separate `motor_limits`
+launch override. Rebuild the ROS workspace and recreate the NEXUS service
+with the updated image and configuration directory mount.
 
 **Save motor** and **Save all** apply active configuration to the ODrives.
 Calibrate All uses the Core motor order and asks for a separate off-ground
@@ -158,7 +167,7 @@ blocks motion and release requests from NEXUS while it owns a commissioning
 job. After each attempt, NEXUS checks that WHS reports an asserted stop.
 Run the live station from the workspace used by the Core stack, with a
 symlink install, so the stack reads the files saved by NEXUS. Relaunch Core
-to apply saved soft limits to its runtime controllers.
+and re-arm drive input to apply saved settings.
 
 To exercise the workflow with a copy of the real configuration and simulated
 motors, activate a Python environment with `nexus/server/requirements.txt`

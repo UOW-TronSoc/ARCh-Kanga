@@ -155,10 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--motor-limits",
         default=DEFAULT_MOTOR_LIMITS,
-        help=(
-            "Operating-limit config id or YAML path "
-            "(default: selected drivetrain operating limits)"
-        ),
+        help="Legacy Core 2026 limit override or the resolved Core configuration path",
     )
     parser.add_argument(
         "--calibrate",

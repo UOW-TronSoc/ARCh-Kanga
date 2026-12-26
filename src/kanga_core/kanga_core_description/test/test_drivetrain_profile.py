@@ -105,7 +105,28 @@ def test_device_model_default_and_explicit_launch_override(tmp_path):
     legacy = resolve_model(config_dir=tmp_path)
     assert legacy["drivetrain_profile"] == "drivetrain_2025"
     assert legacy["motor_limits"] == "core"
-    assert resolve_model("core_2027", config_dir=tmp_path)["motor_limits"] == "core_2027"
+    selected = resolve_model("core_2027", config_dir=tmp_path)
+    assert selected["drivetrain_profile"] == "core"
+    assert not selected["motor_limits"]
     device.write_text("")
     with pytest.raises(ValueError):
         resolve_model(config_dir=tmp_path)
+
+
+def test_core_calibration_maps_to_ros_parameters(tmp_path):
+    settings = PROFILE.parents[1] / "defaults/drivetrains/core.yaml"
+    edited = settings.read_text().replace("encoder_zero_count: 1063", "encoder_zero_count: 819")
+    edited = edited.replace("encoder_inverted: false", "encoder_inverted: true")
+    edited = edited.replace("orientation_variance: 0.01", "orientation_variance: 0.02")
+    edited = edited.replace("wheel_diameter_m: 0.230", "wheel_diameter_m: 0.250")
+    profile = tmp_path / "core.yaml"
+    profile.write_text(edited)
+    params = load_drivetrain_profile(profile).parameters
+    assert type(params["diff_bar_encoder_zero_count"]) is int
+    assert params["diff_bar_encoder_zero_count"] == 819
+    assert params["diff_bar_encoder_counts_per_rad"] == pytest.approx(-4096 / math.tau)
+    assert params["orientation_variance"] == 0.02
+    assert params["diff_bar_limit_rad"] == pytest.approx(math.radians(43.12))
+    assert params["effective_wheel_radius_m"] == 0.115
+    profile.write_text(edited.replace("effective_rolling_radius_m: 0.115", "effective_rolling_radius_m: 0.125"))
+    assert load_drivetrain_profile(profile).parameters["effective_wheel_radius_m"] == 0.125

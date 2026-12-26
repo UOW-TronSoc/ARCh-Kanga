@@ -5,15 +5,7 @@ import argparse
 import math
 
 from kanga_core_description.core_model import resolve_model
-from kanga_core_description.motor_limits import load_effective_drivetrain_configuration
-
-
-def command_limits(parameters):
-    """Pure-axis saturation thresholds from kanga_core_controller/kinematics.cpp."""
-    angle = math.radians(parameters["grouser_angle_deg"])
-    speed = parameters["max_wheel_joint_velocity_rad_s"] * parameters["effective_wheel_radius_m"]
-    lever = parameters["half_length"] + parameters["half_width"]
-    return speed / math.tan(angle), speed, speed * math.cos(angle) / lever
+from kanga_core_description.motor_limits import command_limits, load_effective_drivetrain_configuration
 
 
 def main():

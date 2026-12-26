@@ -28,6 +28,7 @@ export function OperatorInputCoordinator({ children }: PropsWithChildren) {
   const lastProcessedIndexRef = useRef<number | null>(null);
 
   const onAssertDrivestop = useCallback(() => {
+    window.dispatchEvent(new Event('nexus:assert-drivestop'));
     service.assertDrivestop();
   }, [service]);
 

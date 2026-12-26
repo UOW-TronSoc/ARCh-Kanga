@@ -36,17 +36,10 @@ This node does **not** invert wheel signs, change axis state, or handle e-stop â
 those are single-owner elsewhere (`invert_direction` only in `drive.launch.py`,
 `set_closed_loop` on `drive_manager`, `/drivestop`).
 
-Fixed physical inputs and hard capability ceilings come from the selected
-`kanga_core_description` drivetrain profile. The current profile uses a
-nominal **0.230 m** wheel diameter to the bottom of the grousers. The loader
-derives wheel radius and wheel-centre geometry from the measured outside wheel
-envelope. Field testing may later refine the loaded rolling radius through an
-explicit profile override.
-
-The editable operating velocity and acceleration come from
-`kanga_core_description/config/motor_limits/core.yaml`. The shared loader
-checks them against the selected profile's hard ceilings, then gives the same
-effective values to this controller, the drive clamp, and commissioning.
+Core 2027 reads geometry, reduction and motor settings from
+`kanga_core_description/config/drivetrains/core.yaml`. The shared loader
+derives wheel-centre geometry and angular limits from these values.
+The controller, drive clamp and commissioning use the same settings.
 
 The wheels are not mecanum wheels. The current transform preserves the legacy
 51Â° angled-grouser model, which provides only limited holonomic behaviour. A
@@ -88,11 +81,8 @@ Controller behaviour is in [`config/controller.yaml`](config/controller.yaml):
 - `max_angular_acceleration_rad_s2`: traction limit for increasing yaw speed
 - `publish_rate_hz`: how often wheel-joint commands are published
 
-Do not add physical geometry or motor limits there. Geometry and immutable hard
-ceilings live in a versioned profile under
-`kanga_core_description/config/drivetrains/`. Editable operating limits live
-under `kanga_core_description/config/motor_limits/`. `controller.launch.py`
-loads and validates both before starting the node.
+Keep physical geometry and motor limits in the Core configuration.
+Core 2026 retains a separate motor-limit file under `config/motor_limits/`.
 
 ## Code map (for reading the source)
 

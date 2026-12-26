@@ -99,8 +99,8 @@ private:
 
   std::vector<std::string> wheel_ids_;
   std::string can_interface_;  // forwarded to commission_wheels --can
-  std::string drivetrain_profile_;  // immutable hard profile
-  std::string motor_limits_;  // editable validated operating-limit config
+  std::string drivetrain_profile_;  // selected Core profile
+  std::string motor_limits_;  // resolved Core or legacy limits file
   std::mutex drive_operation_mutex_;
   // Callback group that allows overlapping callbacks (ROS type name:
   // CallbackGroupType::Reentrant). Needed because handlers wait for service

@@ -200,7 +200,7 @@ describe('Kanga operator shell', () => {
     expect(screen.getAllByText(fixture === 'stale' ? 'stale' : 'unavailable').at(-1)).toBeVisible();
   });
 
-  it('cancels a release without sending it', async () => {
+  it('confirms release inline and asserts drivestop immediately', async () => {
     const service = new MockAppDataService({
       ...initialAppSnapshot,
       control: { role: 'holder', notice: null, error: null },
@@ -217,11 +217,20 @@ describe('Kanga operator shell', () => {
         </MemoryRouter>
       </AppProviders>,
     );
-    await userEvent.click(screen.getByRole('button', { name: /Release drivestop/ }));
-    expect(screen.getByRole('dialog', { name: 'Release drivestop?' })).toBeVisible();
+    const button = screen.getByRole('button', { name: /Release drivestop/ });
+    await userEvent.click(button);
+    expect(screen.getByRole('group', { name: 'Release drivestop?' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(button);
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    expect(screen.queryByRole('button', { name: 'Release' })).toBeNull();
     expect(release).not.toHaveBeenCalled();
-    expect(screen.queryByRole('dialog', { name: 'Release drivestop?' })).not.toBeInTheDocument();
+
+    await userEvent.click(button);
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
+    expect(release).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Assert stop' }));
+    expect(screen.getByRole('button', { name: 'Release drivestop' })).toBeEnabled();
   });
 
   it('does not render a scenario selector', () => {

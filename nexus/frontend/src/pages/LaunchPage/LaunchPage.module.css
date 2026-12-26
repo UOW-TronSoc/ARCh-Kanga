@@ -26,7 +26,8 @@
 .state { font-family: var(--font-mono); color: var(--text-primary); }
 .state[data-state='RUNNING'] { color: var(--accent); }
 .state[data-state='FAILED'], .error { color: var(--danger); }
-.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions:has([role="group"]) > button { visibility: hidden; }
+.actions { position: relative; display: flex; flex-wrap: wrap; gap: .5rem; }
 
 .details dt { color: var(--text-secondary); font-size: .68rem; }
 .details dd, .state {

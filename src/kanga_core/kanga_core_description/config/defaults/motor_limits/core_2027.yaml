@@ -1,9 +1,0 @@
-# Factory baseline for config/motor_limits/core_2027.yaml.
-# Restore Defaults copies this content into the editor; Save File is still
-# required before the active configuration changes.
-
-# Nexus 100% speed, in motor turns per second.
-normal_motor_velocity_limit_tps: 30.0
-# Maximum operating speed, including overdrive.
-motor_velocity_limit_tps: 70.0
-motor_acceleration_limit_tps_s: 80.0

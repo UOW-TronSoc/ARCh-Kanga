@@ -140,7 +140,9 @@ def build_commissioning_catalog(
     config = description / "config"
     model = resolve_model(config_dir=config)
     profile = model["drivetrain_profile"]
-    limits_file = model["motor_limits"] + ".yaml"
+    profile_path = config / "drivetrains" / f"{profile}.yaml"
+    editable = (Path("motor_limits") / (model["motor_limits"] + ".yaml")
+                if model["motor_limits"] else profile_path.relative_to(config))
     active_motors = drive / "config" / "motors"
     default_motors = drive / "config" / "defaults" / "motors"
 
@@ -175,9 +177,9 @@ def build_commissioning_catalog(
                 drivetrain_profile=profile,
                 active_shared_config=active_motors / "shared_motor_config.py",
                 default_shared_config=default_motors / "shared_motor_config.py",
-                active_soft_limits=config / "motor_limits" / limits_file,
-                default_soft_limits=config / "defaults" / "motor_limits" / limits_file,
-                hard_profile=config / "drivetrains" / f"{profile}.yaml",
+                active_soft_limits=config / editable,
+                default_soft_limits=config / "defaults" / editable,
+                hard_profile=profile_path,
                 motors=core_motors,
             ),
             SubsystemDefinition(

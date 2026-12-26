@@ -1,0 +1,54 @@
+schema_version: 1
+profile_id: core
+display_name: "Core 2027"
+
+# Relaunch Core after saving. Motor speed and acceleration also apply
+# when writing the motor configuration to each ODrive.
+drivetrain:
+  # Explicit convention: motor revolutions per one wheel-joint revolution.
+  motor_revolutions_per_wheel_revolution: 50.0
+  # Nexus 100% speed and maximum speed including overdrive, in turns/s.
+  normal_motor_velocity_limit_tps: 30.0
+  motor_velocity_limit_tps: 70.0
+  # ODrive velocity ramp in turns/s².
+  motor_acceleration_limit_tps_s: 80.0
+  # The drivetrain currently has no defined wheel-torque limit. This is a high
+  # simulation ceiling in N·m, not a measured or commissioned actuator limit.
+  wheel_joint_effort_limit_nm: 1000.0
+
+wheel_geometry:
+  wheel_diameter_m: 0.230
+  # Calibrated distance per wheel radian, independent of wheel diameter.
+  effective_rolling_radius_m: 0.115
+  wheel_width_m: 0.160
+  overall_wheel_envelope_length_m: 0.867
+  overall_wheel_envelope_width_m: 0.6762
+  grouser_angle_deg: 51.0
+
+suspension:
+  # Three-link geometry and physical theta reference used to solve suspension
+  # displacement from the differential-bar angle beta.
+  linkage_l1_mm: 365.555
+  linkage_l2_mm: 239.277
+  linkage_l3_mm: 139.338
+  # 31.466 degrees to the pivot baseline, less its 0.110 degree slope.
+  theta_at_beta_zero_deg: 31.356
+  pivot_spacing_mm: 456.174
+  axis_pitch_deg: 37.0
+  # Just inside the first shoulder stop on either side.
+  diff_bar_limit_deg: 43.12
+
+  # AS5600 feedback. Zero is the raw count at rest.
+  encoder_zero_count: 1063
+  encoder_counts_per_revolution: 4096
+  encoder_inverted: false
+
+imu:
+  # Measurement variances published by the onboard ROS CAN bridge.
+  orientation_variance: 0.01
+  angular_velocity_variance: 0.001
+  linear_acceleration_variance: 0.01
+
+capabilities:
+  # Hardware capability only. Whether it is enabled is controller policy.
+  limited_holonomic: true

@@ -60,9 +60,30 @@ def _boolean(mapping: dict[str, Any], field: str) -> bool:
 class DrivetrainProfile:
     """Profile metadata plus the shared parameters passed to consumer nodes."""
 
+    source_path: Path
     profile_id: str
     display_name: str
     parameters: dict[str, Any]
+
+
+def _core_suspension(group: dict[str, Any]) -> dict[str, Any]:
+    """Translate the editable Core fields to the existing ROS node parameters."""
+    counts = group.get("encoder_counts_per_revolution")
+    zero = group.get("encoder_zero_count")
+    if type(counts) is not int or not 0 < counts <= 2**31 - 1:
+        raise DrivetrainProfileError("encoder_counts_per_revolution must be a positive integer")
+    if type(zero) is not int or not 0 <= zero < counts:
+        raise DrivetrainProfileError("encoder_zero_count must be an integer within one revolution")
+    direction = -1 if _boolean(group, "encoder_inverted") else 1
+    return {
+        **{f"suspension_{name}": _positive_number(group, name) for name in (
+            "linkage_l1_mm", "linkage_l2_mm", "linkage_l3_mm", "theta_at_beta_zero_deg",
+            "pivot_spacing_mm", "axis_pitch_deg",
+        )},
+        "diff_bar_limit_rad": math.radians(_positive_number(group, "diff_bar_limit_deg")),
+        "diff_bar_encoder_zero_count": zero,
+        "diff_bar_encoder_counts_per_rad": direction * counts / math.tau,
+    }
 
 
 # Resolve either an explicit YAML path or an installed profile name.
@@ -103,6 +124,11 @@ def load_drivetrain_profile(profile: str | Path) -> DrivetrainProfile:
     except (OSError, yaml.YAMLError) as exc:
         raise DrivetrainProfileError(f"cannot read drivetrain profile {path}: {exc}") from exc
 
+    return parse_drivetrain_profile(raw, path)
+
+
+def parse_drivetrain_profile(raw: Any, path: Path) -> DrivetrainProfile:
+    """Validate an in-memory candidate before commissioning writes the file."""
     root = _mapping(raw, "profile")
     schema_version = root.get("schema_version")
     if isinstance(schema_version, bool) or schema_version != 1:
@@ -126,6 +152,8 @@ def load_drivetrain_profile(profile: str | Path) -> DrivetrainProfile:
         if group_name in metadata_keys:
             continue
         group = _mapping(group_value, group_name)
+        if profile_id == "core" and group_name == "suspension":
+            group = _core_suspension(group)
         for name, value in group.items():
             if name in parameters:
                 raise DrivetrainProfileError(
@@ -151,6 +179,19 @@ def load_drivetrain_profile(profile: str | Path) -> DrivetrainProfile:
     _positive_number(parameters, "suspension_linkage_l3_mm")
     _positive_number(parameters, "suspension_theta_at_beta_zero_deg")
     _boolean(parameters, "limited_holonomic")
+
+    if profile_id == "core":
+        normal = _positive_number(parameters, "normal_motor_velocity_limit_tps")
+        if normal > motor_limit_tps:
+            raise DrivetrainProfileError("normal_motor_velocity_limit_tps exceeds motor_velocity_limit_tps")
+        if grouser_angle >= 90:
+            raise DrivetrainProfileError("grouser_angle_deg must be below 90")
+        for name in ("orientation_variance", "angular_velocity_variance", "linear_acceleration_variance"):
+            _positive_number(parameters, name)
+        # ROS distinguishes integer and double overrides, even for whole turns/s.
+        for name, value in parameters.items():
+            if type(value) is int and name != "diff_bar_encoder_zero_count":
+                parameters[name] = float(value)
 
     if overall_length <= wheel_diameter:
         raise DrivetrainProfileError(
@@ -181,6 +222,7 @@ def load_drivetrain_profile(profile: str | Path) -> DrivetrainProfile:
         motor_acceleration_limit_tps_s * 2.0 * math.pi / ratio
     )
     return DrivetrainProfile(
+        source_path=path,
         profile_id=profile_id,
         display_name=display_name,
         parameters=parameters,

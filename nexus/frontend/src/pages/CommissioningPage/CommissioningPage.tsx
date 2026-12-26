@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { RotateCw, X } from 'lucide-react';
+import { Link, useBlocker } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { ConfirmationPanel } from '../../components/ui/ConfirmationPanel';
 import { Panel } from '../../components/ui/Panel';
+import { ConfigEditor } from './ConfigEditor';
+import { CoreInformation } from './CoreInformation';
 import { JobProgress } from './JobProgress';
 import { errorMessage, isActive, request, write, type ConfigDocument, type Job, type JobAction, type Operation, type Subsystem } from './commissioningApi';
 import { useCommissioningJob } from './useCommissioningJob';
 import styles from './CommissioningPage.module.css';
 
-const tabs = { motor: 'Individual motor', shared: 'Shared settings', limits: 'Drivetrain limits' };
+const restartKey = 'nexus.coreSettingsChangedAt';
+const live = import.meta.env.VITE_NEXUS_DATA_SOURCE === 'live';
+const tabs = { motor: 'Individual motor', shared: 'Shared settings', limits: 'Core limits' };
+interface LaunchStatus { id: string; state: string; started_at: string | null }
 type Tab = keyof typeof tabs;
 
 export function CommissioningPage() {
@@ -22,6 +28,9 @@ export function CommissioningPage() {
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [changedAt, setChangedAt] = useState(() => Number(sessionStorage.getItem(restartKey)));
+  const [runningBeforeSave, setRunningBeforeSave] = useState(false);
+  const restartReminder = changedAt > 0 && (!live || runningBeforeSave);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const { job, setJob, connected, connectionError } = useCommissioningJob(busy);
@@ -36,6 +45,38 @@ export function CommissioningPage() {
   const active = isActive(job);
   const locked = busy || active;
   const blocker = useBlocker(unsaved || busy);
+
+  useEffect(() => {
+    if (!live || !changedAt) return;
+    const controller = new AbortController();
+    let timer: number;
+    async function checkCore() {
+      try {
+        const response = await fetch('/api/systems', { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const { systems }: { systems: LaunchStatus[] } = await response.json();
+        if (controller.signal.aborted) return;
+        const running = systems.filter(system =>
+          ['core', 'core_sim'].includes(system.id) && system.state === 'RUNNING');
+        const starts = running.map(system => Date.parse(system.started_at ?? ''));
+        const required = starts.some(start => start < changedAt);
+        setRunningBeforeSave(required);
+        if (starts.length && starts.every(start => start >= changedAt)) {
+          sessionStorage.removeItem(restartKey);
+          setChangedAt(0);
+          return;
+        }
+      } catch {
+        if (!controller.signal.aborted) setRunningBeforeSave(false);
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(checkCore, 5000);
+    }
+    void checkCore();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [changedAt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,7 +124,10 @@ export function CommissioningPage() {
       const saved = await write<ConfigDocument>(path, 'PUT', { revision: doc.revision, content });
       setDocuments(previous => ({ ...previous, [path]: saved }));
       setDrafts(previous => ({ ...previous, [path]: saved.content }));
-      setNotice('File saved.');
+      if (saved.settings_changed_at_ms) {
+        setChangedAt(saved.settings_changed_at_ms);
+        sessionStorage.setItem(restartKey, String(saved.settings_changed_at_ms));
+      }
     });
   }
   function start(operation: Operation, all: boolean) {
@@ -98,7 +142,7 @@ export function CommissioningPage() {
       action === 'confirm' ? { updated_at: job.updated_at } : undefined)));
   }
   const actionsDisabled = locked || !connected || !doc || unsaved || !!loadError;
-  const filename = tab === 'limits' ? system?.limits_filename ?? 'Motor limits' :
+  const filename = tab === 'limits' ? system?.limits_filename ?? 'Core limits' :
     tab === 'shared' ? 'shared_motor_config.py' : `wheel_${motorId}_motor_config.py`;
 
   return <div className={styles.page}>
@@ -111,33 +155,42 @@ export function CommissioningPage() {
         onChange={e => { setMotorId(e.target.value); clearFeedback(); }}>
         {system.motors.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
       </select></label>}
-      <span>{system?.description}</span>
     </div>
     {loadError && <div role="alert" className={styles.error}>{loadError} <Button onClick={() => {
       setLoadError(''); setReload(n => n + 1);
     }}>Retry loading</Button></div>}
     {!system && !loadError && <p role="status">Loading commissioning…</p>}
     {connectionError && <p role="alert" className={styles.error}>{connectionError} · Reconnecting…</p>}
-    {system && !system.available && <p>{system.label} commissioning is unavailable.</p>}
+    {system && !system.available && <p>{system.label} commissioning is unavailable. {system.description}</p>}
     {system?.available && <div className={styles.columns}>
-      <Panel title="Configuration" action={<span className={styles.meta}>{!doc ? (loadError ? 'Unavailable' : 'Loading') : dirty ? 'Unsaved' : 'Saved'}</span>}>
+      <Panel title="Configuration" action={<span role="status" className={styles.meta}>{!doc ? (loadError ? 'Unavailable' : 'Loading') : dirty ? 'Unsaved' : 'Saved'}</span>}>
         <div className={styles.body}>
           <div className={styles.tabs} role="group" aria-label="Configuration scope">
             {(Object.keys(tabs) as Tab[]).map(id => <button key={id} aria-pressed={id === tab}
               disabled={busy} onClick={() => { setTab(id); clearFeedback(); }}>{tabs[id]}</button>)}
           </div>
           <label className={styles.file}>{filename}
-            <textarea aria-label={tabs[tab] + ' configuration'} value={content} disabled={!doc || locked}
+            <ConfigEditor key={path} language={tab === 'limits' ? 'yaml' : 'python'}
+              aria-label={tabs[tab] + ' configuration'} value={content} disabled={!doc || locked}
               onChange={e => edit(e.target.value)} spellCheck={false} autoCapitalize="off" />
           </label>
-          {tab === 'limits' && <div>
-            <p>Profile {system.drivetrain_profile} sets the hard limits.</p>
-            {doc?.hard_maxima && <p>Velocity ≤ {doc.hard_maxima.motor_velocity_limit_tps} turns/s · Acceleration ≤ {doc.hard_maxima.motor_acceleration_limit_tps_s} turns/s²</p>}
-            <p>Normal speed sets 100% in Nexus. Changing it leaves the ODrive S1 configuration unchanged.</p>
-            <p>Relaunch Core and re-arm drive input to apply saved limits.</p>
-          </div>}
+          {restartReminder && (
+            <div className={styles.restart}>
+              <RotateCw size={18} aria-hidden="true" />
+              <div role="status">
+                <strong>Core restart required</strong>
+                <span>Restart Core to apply saved settings, then re-arm drive input.</span>
+              </div>
+              {live && <Link to="/launch">Open Launch</Link>}
+              <button type="button" aria-label="Dismiss restart reminder" title="Dismiss reminder"
+                onClick={() => {
+                  setChangedAt(0);
+                  sessionStorage.removeItem(restartKey);
+                }}><X size={16} /></button>
+            </div>
+          )}
           <div className={styles.actions}>
-            <Button disabled={!doc || locked} onClick={() => { edit(doc.default_content); setNotice('Defaults staged. Save file to apply.'); }}>Restore defaults</Button>
+            <Button disabled={!doc || locked} onClick={() => { edit(doc.default_content); setNotice('Save to apply defaults.'); }}>Restore defaults</Button>
             <Button disabled={!dirty || locked} onClick={() => edit(doc.content)}>Reset</Button>
             <Button variant="primary" disabled={!dirty || locked} onClick={saveFile}>Save file</Button>
           </div>
@@ -168,10 +221,11 @@ export function CommissioningPage() {
               <Button disabled={actionsDisabled} onClick={() => start('save', true)}>Save all</Button>
               <Button disabled={actionsDisabled} onClick={() => start('calibrate', true)}>Calibrate all</Button>
             </div>
-            <p>{unsaved ? 'Save or reset each edited file before operating motors.' :
-              'Assert drivestop before starting. Each motor operation releases it for that attempt, then reasserts it.'}</p>
+            <p>{unsaved ? 'Save or reset all edits to enable motor controls.' :
+              'Assert drivestop first. Each operation releases it, then reasserts it.'}</p>
           </div>
         </Panel>
+        {tab === 'limits' && doc?.core_info && <CoreInformation info={doc.core_info} />}
         {job && <JobProgress job={job} busy={busy} error={active ? actionError || connectionError : ''} onAction={update}/>}
       </div>
     </div>}

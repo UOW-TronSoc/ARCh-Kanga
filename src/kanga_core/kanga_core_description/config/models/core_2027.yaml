@@ -1,5 +1,5 @@
-drivetrain_profile: drivetrain_2027
-motor_limits: core_2027
+drivetrain_profile: core
+motor_limits: ""  # Limits are part of the Core profile.
 urdf: core_2027.urdf.xacro
 rviz: core_2027.rviz
 simulation_urdf: core_2027_sim.urdf.xacro

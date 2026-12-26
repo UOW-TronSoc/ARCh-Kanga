@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { ConfirmationPanel } from '../../components/ui/ConfirmationPanel';
+import { InlineConfirmation } from '../../components/ui/InlineConfirmation';
 import backdrop from '../../components/ui/OperatorBackdrop.module.css';
 import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
@@ -191,17 +191,17 @@ export function LaunchPage({ live = import.meta.env.VITE_NEXUS_DATA_SOURCE === '
                         {labels[action]}{busy?.id === system.id && busy.action === action ? '…' : ''}
                       </Button>
                     ))}
+                    {confirmation?.id === system.id && (
+                      <InlineConfirmation
+                        title={`${labels[confirmation.action]} ${system.label}?`}
+                        label={labels[confirmation.action]}
+                        danger={confirmation.action === 'stop'}
+                        disabled={status.kind !== 'ready' || !actionAvailable(system, confirmation.action)}
+                        onCancel={() => setConfirmation(null)}
+                        onConfirm={() => void runAction(system, confirmation.action)}
+                      />
+                    )}
                   </div>
-                  {confirmation?.id === system.id && (
-                    <ConfirmationPanel
-                      title={`${labels[confirmation.action]} ${system.label}?`}
-                      label={labels[confirmation.action]}
-                      danger={confirmation.action === 'stop'}
-                      disabled={status.kind !== 'ready' || !actionAvailable(system, confirmation.action)}
-                      onCancel={() => setConfirmation(null)}
-                      onConfirm={() => void runAction(system, confirmation.action)}
-                    />
-                  )}
                 </div>
               </Panel>
             </Fragment>

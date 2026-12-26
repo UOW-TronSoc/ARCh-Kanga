@@ -335,7 +335,7 @@ def _launch_setup(context):
 def generate_launch_description():
     arguments = [
         DeclareLaunchArgument("core_model", default_value="", description="Core generation (default core_2027)"),
-        DeclareLaunchArgument("motor_limits", default_value="", description="Override operating limits"),
+        DeclareLaunchArgument("motor_limits", default_value="", description="Legacy Core 2026 motor-limit override"),
         DeclareLaunchArgument(
             "world",
             default_value="flat_core.sdf",

@@ -27,11 +27,12 @@ test('uses agent actions, confirms stop and disables control when status is unav
   expect(within(screen.getByRole('region', { name: 'Core' })).queryByRole('button')).toBeNull();
   const stop = simulation.getByRole('button', { name: 'Stop' });
   fireEvent.click(stop);
-  const dialog = within(screen.getByRole('dialog', { name: 'Stop Core Simulation?' }));
+  const dialog = within(screen.getByRole('group', { name: 'Stop Core Simulation?' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Stop' }), { detail: 2 });
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
   expect(fetch).toHaveBeenCalledTimes(1);
   fireEvent.click(stop);
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'Stop Core Simulation?' })).getByRole('button', { name: 'Stop' }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Stop Core Simulation?' })).getByRole('button', { name: 'Stop' }));
   expect(fetch).toHaveBeenNthCalledWith(2, '/api/systems/core_sim/stop', { method: 'POST' });
   expect(stop).toBeDisabled();
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Onboard launch agent is unavailable'));
@@ -50,7 +51,7 @@ test('requires confirmation before starting a stopped profile', async () => {
   vi.stubGlobal('fetch', fetch);
   render(<LaunchPage live />);
   fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
-  expect(screen.getByRole('dialog', { name: 'Start Core Simulation?' })).toBeVisible();
+  expect(screen.getByRole('group', { name: 'Start Core Simulation?' })).toBeVisible();
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 

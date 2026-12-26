@@ -9,12 +9,12 @@
        - passive_joint_*: finite simulation limits; they do not command hardware -->
   <xacro:macro
     name="core_2027"
-    params="diff_bar_limit_rad wheel_joint_effort_limit_nm wheel_joint_velocity_limit_rad_s mesh_format:=glb prefix:='' drivetrain_profile:='drivetrain_2027' wheel_joint_damping_nm_s_rad:=0.0 passive_joint_effort_limit_nm:=500.0 passive_joint_velocity_limit_rad_s:=2.0 passive_joint_damping_nm_s_rad:=0.0"
+    params="diff_bar_limit_rad wheel_joint_effort_limit_nm wheel_joint_velocity_limit_rad_s mesh_format:=glb prefix:='' drivetrain_profile:='core' wheel_joint_damping_nm_s_rad:=0.0 passive_joint_effort_limit_nm:=500.0 passive_joint_velocity_limit_rad_s:=2.0 passive_joint_damping_nm_s_rad:=0.0"
   >
-    <xacro:unless value="${drivetrain_profile == 'drivetrain_2027'}">
+    <xacro:unless value="${drivetrain_profile == 'core'}">
       <xacro:property
         name="unsupported_drivetrain_profile"
-        value="${xacro.fatal('core_2027 requires drivetrain_2027; got', drivetrain_profile)}"
+        value="${xacro.fatal('core_2027 requires core; got', drivetrain_profile)}"
         lazy_eval="false"
       />
     </xacro:unless>

@@ -34,9 +34,8 @@ CONFIG_FILES = (
     "src/kanga_core/kanga_core_drive/config/defaults/motors/wheel_fr_motor_config.py",
     "src/kanga_core/kanga_core_description/config/models/core_2027.yaml",
     "src/kanga_core/kanga_core_description/config/models/core_2026.yaml",
-    "src/kanga_core/kanga_core_description/config/motor_limits/core_2027.yaml",
-    "src/kanga_core/kanga_core_description/config/defaults/motor_limits/core_2027.yaml",
-    "src/kanga_core/kanga_core_description/config/drivetrains/drivetrain_2027.yaml",
+    "src/kanga_core/kanga_core_description/config/defaults/drivetrains/core.yaml",
+    "src/kanga_core/kanga_core_description/config/drivetrains/core.yaml",
     "src/kanga_core/kanga_core_description/config/motor_limits/core.yaml",
     "src/kanga_core/kanga_core_description/config/defaults/motor_limits/core.yaml",
     "src/kanga_core/kanga_core_description/config/drivetrains/drivetrain_2025.yaml",
@@ -57,6 +56,8 @@ class CommissioningConfigTests(unittest.TestCase):
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.workspace = Path(self.temporary_directory.name)
         copy_config_workspace(self.workspace)
+        config = self.workspace / "src/kanga_core/kanga_core_description/config"
+        shutil.copyfile(config / "defaults/drivetrains/core.yaml", config / "drivetrains/core.yaml")
         self.catalog = build_commissioning_catalog(self.workspace)
         self.store = CommissioningConfigStore(self.catalog)
 
@@ -76,7 +77,7 @@ class CommissioningConfigTests(unittest.TestCase):
             [motor["node_id"] for motor in core["motors"]],
             [1, 2, 3, 4],
         )
-        self.assertEqual(core["limits_filename"], "core_2027.yaml")
+        self.assertEqual(core["limits_filename"], "core.yaml")
         self.assertNotIn(str(self.workspace), str(public_catalog))
         self.assertFalse(arm["available"])
         self.assertFalse(payload["available"])
@@ -233,45 +234,61 @@ class CommissioningConfigTests(unittest.TestCase):
         selection.write_text("core_2026\n")
         legacy = CommissioningConfigStore(build_commissioning_catalog(self.workspace))
         doc = legacy.read_soft_limits("core")
+        self.assertEqual(doc["core_info"]["max_percent"], 100)
         self.assertEqual(doc["drivetrain_profile"], "drivetrain_2025")
         self.assertEqual(doc["hard_maxima"]["motor_velocity_limit_tps"], 22.0)
         selection.write_text("bad_model")
         with self.assertRaises(ValueError):
             build_commissioning_catalog(self.workspace)
 
-    def test_soft_limits_report_hard_caps_and_accept_lower_values(self) -> None:
+    def test_core_config_updates_geometry_and_limits_atomically(self):
         original = self.store.read_soft_limits("core")
-        self.assertEqual(original["hard_maxima"]["motor_velocity_limit_tps"], 70.0)
-        self.assertEqual(original["values"]["normal_motor_velocity_limit_tps"], 30.0)
-        lower = (
-            "motor_velocity_limit_tps: 18.0\n"
-            "motor_acceleration_limit_tps_s: 60.0\n"
-        )
-        saved = self.store.write_soft_limits(
-            "core",
-            lower,
-            original["revision"],
-        )
-        self.assertEqual(saved["values"]["motor_velocity_limit_tps"], 18.0)
+        self.assertEqual(original["core_info"]["max_percent"], 233)
+        content = (original["content"].replace("70.0", "75.0").replace("80.0", "90.0")
+                   .replace("wheel_diameter_m: 0.230", "wheel_diameter_m: 0.240"))
+        saved = self.store.write_soft_limits("core", content, original["revision"])
+        self.assertEqual(saved["values"]["motor_velocity_limit_tps"], 75.0)
+        self.assertEqual(saved["hard_maxima"]["motor_acceleration_limit_tps_s"], 90.0)
+        self.assertEqual(saved["core_info"]["max_percent"], 250)
+        self.assertAlmostEqual(saved["core_info"]["wheel_rpm"], 90)
+        self.assertAlmostEqual(saved["core_info"]["lateral_m_s"], 1.08384947)
+        self.assertGreater(saved.pop("settings_changed_at_ms"), 0)
+        self.assertEqual(saved, self.store.read_soft_limits("core"))
+        self.assertEqual(original["default_content"], saved["default_content"])
         self.assertTrue(saved["relaunch_required"])
 
-    def test_soft_limits_reject_unknown_or_above_profile_values(self) -> None:
+    def test_comment_only_edit_does_not_request_restart(self):
         original = self.store.read_soft_limits("core")
-        invalid_documents = (
-            "normal_motor_velocity_limit_tps: 31\nmotor_velocity_limit_tps: 30\nmotor_acceleration_limit_tps_s: 80\n",
-            "motor_velocity_limit_tps: 71\nmotor_acceleration_limit_tps_s: 80\n",
-            "motor_velocity_limit_tps: 22\nmotor_acceleration_limit_tps_s: 81\n",
-            "motor_velocity_limit_tps: 22\nmotor_acceleration_limit_tps_s: 80\nextra: 1\n",
-            "motor_velocity_limit_tps: .inf\nmotor_acceleration_limit_tps_s: 80\n",
+        saved = self.store.write_soft_limits(
+            "core", original["content"] + "# note\n", original["revision"]
         )
-        for content in invalid_documents:
-            with self.subTest(content=content):
-                with self.assertRaises(CommissioningValidationError):
-                    self.store.write_soft_limits(
-                        "core",
-                        content,
-                        original["revision"],
-                    )
+        self.assertNotIn("settings_changed_at_ms", saved)
+
+    def test_normal_speed_only_changes_overdrive_percentage(self):
+        original = self.store.read_soft_limits("core")
+        saved = self.store.write_soft_limits(
+            "core", original["content"].replace("30.0", "35.0"), original["revision"]
+        )
+        self.assertEqual(saved["core_info"], {**original["core_info"], "max_percent": 200})
+
+    def test_core_rejects_invalid_settings_before_write(self):
+        original = self.store.read_soft_limits("core")
+        data = original["content"]
+        for invalid in (
+            data.replace("30.0", "71.0"), data.replace("70.0", ".inf"),
+            data.replace("80.0", "0"), data.replace("0.867", "0.1"),
+            data.replace("limited_holonomic: true", "limited_holonomic: 1"),
+            data + "  extra: 1\n", data + "  limited_holonomic: false\n",
+            data.replace("axis_pitch_deg", "missing"),
+            data.replace("encoder_zero_count: 1063", "encoder_zero_count: 4096"),
+            data.replace("encoder_counts_per_revolution: 4096", "encoder_counts_per_revolution: 0"),
+            data.replace("encoder_inverted: false", "encoder_inverted: 1"),
+            data.replace("orientation_variance: 0.01", "orientation_variance: -1"),
+            data.replace("effective_rolling_radius_m: 0.115", "effective_rolling_radius_m: 0"),
+        ):
+            with self.assertRaises(CommissioningValidationError):
+                self.store.write_soft_limits("core", invalid, original["revision"])
+        self.assertEqual(self.store.read_soft_limits("core"), original)
 
     def test_unavailable_subsystem_cannot_resolve_config(self) -> None:
         with self.assertRaises(CommissioningUnavailable):

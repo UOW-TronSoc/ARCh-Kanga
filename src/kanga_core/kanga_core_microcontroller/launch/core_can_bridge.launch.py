@@ -12,13 +12,14 @@ CAN transport topics back to root `/from_can_bus` and `/to_can_bus`.
 """
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import AnyLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node, PushRosNamespace
 from launch_ros.substitutions import FindPackageShare
 
+from kanga_core_description.drivetrain_profile import load_drivetrain_profile
 from kanga_core_microcontroller.core_frames import (
     DEFAULT_BODY_POSE_CHILD_FRAME,
     DEFAULT_BODY_POSE_PARENT_FRAME,
@@ -28,24 +29,14 @@ from kanga_core_microcontroller.core_frames import (
 def generate_launch_description():
     can_interface = LaunchConfiguration("can_interface")
     launch_socketcan = LaunchConfiguration("launch_socketcan")
-    body_pose_parent_frame = LaunchConfiguration("body_pose_parent_frame")
-    body_pose_child_frame = LaunchConfiguration("body_pose_child_frame")
-    imu_frame_id = LaunchConfiguration("imu_frame_id")
     receiver_interval_sec = LaunchConfiguration("receiver_interval_sec")
 
     socketcan_launch = PathJoinSubstitution(
         [FindPackageShare("ros2_socketcan"), "launch", "socket_can_bridge.launch.xml"]
     )
-    parameters = PathJoinSubstitution(
-        [
-            FindPackageShare("kanga_core_microcontroller"),
-            "config",
-            "core_can_bridge.yaml",
-        ]
-    )
-
     return LaunchDescription(
         [
+            DeclareLaunchArgument("drivetrain_profile", default_value=""),
             DeclareLaunchArgument(
                 "can_interface",
                 default_value="can0",
@@ -93,28 +84,51 @@ def generate_launch_description():
                     "receiver_interval_sec": receiver_interval_sec,
                 }.items(),
             ),
-            GroupAction(
-                [
-                    PushRosNamespace("core"),
-                    Node(
-                        package="kanga_core_microcontroller",
-                        executable="core_can_bridge",
-                        name="core_can_bridge",
-                        parameters=[
-                            parameters,
-                            {
-                                "body_pose_frame_id": body_pose_parent_frame,
-                                "body_twist_frame_id": body_pose_child_frame,
-                                "imu_frame_id": imu_frame_id,
-                            },
-                        ],
-                        remappings=[
-                            ("from_can_bus", "/from_can_bus"),
-                            ("to_can_bus", "/to_can_bus"),
-                        ],
-                        output="screen",
-                    ),
-                ]
-            ),
+            OpaqueFunction(function=_bridge),
         ]
     )
+
+
+def _bridge(context):
+    profile = load_drivetrain_profile(LaunchConfiguration("drivetrain_profile").perform(context))
+    if profile.profile_id == "core":
+        parameters = {key: profile.parameters[key] for key in (
+            "diff_bar_encoder_zero_count", "diff_bar_encoder_counts_per_rad",
+            "orientation_variance", "angular_velocity_variance", "linear_acceleration_variance",
+        )}
+    else:
+        parameters = PathJoinSubstitution(
+            [
+                FindPackageShare("kanga_core_microcontroller"),
+                "config",
+                "core_can_bridge.yaml",
+            ]
+        )
+    body_pose_parent_frame = LaunchConfiguration("body_pose_parent_frame")
+    body_pose_child_frame = LaunchConfiguration("body_pose_child_frame")
+    imu_frame_id = LaunchConfiguration("imu_frame_id")
+    return [
+        GroupAction(
+            [
+                PushRosNamespace("core"),
+                Node(
+                    package="kanga_core_microcontroller",
+                    executable="core_can_bridge",
+                    name="core_can_bridge",
+                    parameters=[
+                        parameters,
+                        {
+                            "body_pose_frame_id": body_pose_parent_frame,
+                            "body_twist_frame_id": body_pose_child_frame,
+                            "imu_frame_id": imu_frame_id,
+                        },
+                    ],
+                    remappings=[
+                        ("from_can_bus", "/from_can_bus"),
+                        ("to_can_bus", "/to_can_bus"),
+                    ],
+                    output="screen",
+                ),
+            ]
+        ),
+    ]

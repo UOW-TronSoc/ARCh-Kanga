@@ -1,10 +1,6 @@
 # Shared ODrive Fibre settings for Kanga drive wheels.
 # Concatenated before each wheel_*_motor_config.py at commission time.
 # Do not put SERIAL_NUMBER or node_id here (those live in per-wheel overlays).
-#
-# kanga_core_controller normally streams setpoints at roughly 50 Hz while
-# CLOSED_LOOP. The watchdog below is currently disabled; timeout only takes
-# effect if enable_watchdog is set true and the configuration is recommissioned.
 
 # commission_wheels appends validated velocity and acceleration assignments
 # after this shared file and the individual wheel overlay. Keep those protected

@@ -11,3 +11,6 @@
 .device { padding-top: .65rem; display: flex; flex-direction: column; gap: .35rem; border-top: 1px solid rgb(255 255 255 / .08); color: var(--text-muted); font-size: .55rem; letter-spacing: .06em; }.device > span { text-transform: uppercase; }.device div { min-height: 2.1rem; padding: .45rem .6rem; display: flex; align-items: center; gap: .45rem; border: 1px solid rgb(255 255 255 / .08); border-radius: var(--radius-sm); color: var(--accent-blue); background: rgb(255 255 255 / .035); }.deviceDetail { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }.deviceDetail b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: .62rem; font-weight: 650; letter-spacing: normal; }.deviceDetail small { color: var(--text-muted); font-size: .52rem; letter-spacing: normal; }.keyboardHint { display: inline-flex !important; align-items: center; gap: .25rem; }
 .card p { margin: .65rem 0 0; color: var(--text-muted); font-size: .5rem; line-height: 1.4; }
 @media (max-width: 900px) { .card { right: .6rem; bottom: 1rem; } }
+
+.actionRow { position: relative; display: grid; }
+.actionRow:has([role="group"]) > button { visibility: hidden; }

@@ -54,6 +54,7 @@ it('copies a log entry and resumes from a paused view', async () => {
   const user = userEvent.setup();
   render(<LogsPage />);
   await user.click(screen.getByRole('button', { name: 'Pause' }));
+  expect(screen.getByText('Paused · Sample data')).toBeVisible();
   const entry = screen.getByText('Starting Core Simulation').closest('li')!;
   await user.click(within(entry).getByRole('button', { name: 'Copy log entry' }));
   expect(await navigator.clipboard.readText()).toContain('Starting Core Simulation');

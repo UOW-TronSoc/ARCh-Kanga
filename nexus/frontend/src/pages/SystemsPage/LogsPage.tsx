@@ -130,7 +130,7 @@ function LogPane({ sourcesOpen, toggleSources, source, scope, records, status, c
         <Button type="button" variant="ghost" disabled={!canClear} onClick={() => { setError(''); setConfirmClear(true); }}>Clear buffer</Button>
       </div>
       <div className={styles.status}>
-        <span role="status">{frozen ? `Paused${incoming ? ` · ${incoming} new` : ''}` : status}</span>
+        <span role="status">{frozen && 'Paused · '}{status}{incoming > 0 && ` · ${incoming} new`}</span>
         <span>{visible.length} {visible.length === 1 ? 'line' : 'lines'}</span>
       </div>
       {error && <p className={styles.status} role="alert">{error}</p>}

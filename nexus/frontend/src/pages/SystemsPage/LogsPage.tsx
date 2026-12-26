@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, Copy } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmationPanel } from '../../components/ui/ConfirmationPanel';
 import { Panel } from '../../components/ui/Panel';
@@ -27,6 +27,25 @@ function saveVisible(source: LogSource, records: LogRecord[]) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const LogMessage = memo(function LogMessage({ text, width }: { text: string; width: number }) {
+  const content = useRef<HTMLSpanElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  useLayoutEffect(() => {
+    const el = content.current;
+    if (el && !expanded) setClipped(el.scrollHeight > el.clientHeight + 1);
+  }, [text, width, expanded]);
+
+  return (
+    <div className={styles.message}>
+      <span ref={content} className={expanded ? undefined : styles.clamped}>{text}</span>
+      {clipped && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Show less' : 'Show more'}
+      </button>}
+    </div>
+  );
+});
+
 interface LogPaneProps {
   sourcesOpen: boolean;
   toggleSources: () => void;
@@ -47,6 +66,7 @@ function LogPane({ sourcesOpen, toggleSources, source, scope, records, status, c
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState('');
   const stream = useRef<HTMLOListElement>(null);
+  const [width, setWidth] = useState(0);
   const [following, setFollowing] = useState(true);
   const selectedRecords = frozen ?? records;
   const { visible, incoming } = useMemo(() => {
@@ -62,9 +82,17 @@ function LogPane({ sourcesOpen, toggleSources, source, scope, records, status, c
 
   const title = source === 'http' ? 'HTTP / Uvicorn' : scope.kind === 'all' ? 'ROS / All' : `ROS / ${scope.path}`;
 
+  const hasEntries = visible.length > 0;
+  useLayoutEffect(() => {
+    if (!stream.current || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(stream.current);
+    return () => observer.disconnect();
+  }, [hasEntries]);
+
   useLayoutEffect(() => {
     if (stream.current && following) stream.current.scrollTop = stream.current.scrollHeight;
-  }, [visible, following]);
+  }, [visible, following, width]);
 
   function switchPause() {
     if (frozen) setFollowing(true);
@@ -103,11 +131,10 @@ function LogPane({ sourcesOpen, toggleSources, source, scope, records, status, c
       </div>
       <div className={styles.status}>
         <span role="status">{frozen ? `Paused${incoming ? ` · ${incoming} new` : ''}` : status}</span>
-        {!following && visible.length > 0 && <button type="button" onClick={() => setFollowing(true)}>Jump to latest</button>}
         <span>{visible.length} {visible.length === 1 ? 'line' : 'lines'}</span>
       </div>
       {error && <p className={styles.status} role="alert">{error}</p>}
-      {visible.length ? (
+      {hasEntries ? (
         <ol className={styles.stream} ref={stream} tabIndex={0} aria-label="Log entries" onScroll={({ currentTarget }) => {
           setFollowing(currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight < 32);
         }}>
@@ -118,7 +145,7 @@ function LogPane({ sourcesOpen, toggleSources, source, scope, records, status, c
                 <time dateTime={stamp} title={stamp}>{clock.format(new Date(stamp))}</time>
                 <span className={styles.level} data-level={level}>{levelLabel(source, level)}</span>
                 <span className={styles.logger}>{name}</span>
-                <span className={styles.message}>{message}</span>
+                <LogMessage text={message} width={width} />
                 {navigator.clipboard && <button type="button" className={styles.copy} aria-label="Copy log entry" tabIndex={-1}
                   onClick={() => navigator.clipboard.writeText(formatLine(source, record))
                     .then(() => setError(''), () => setError('Could not copy log entry.'))}>
@@ -129,6 +156,9 @@ function LogPane({ sourcesOpen, toggleSources, source, scope, records, status, c
           })}
         </ol>
       ) : <p className={styles.empty}>{selectedRecords.length ? 'No log lines match the current filters.' : 'No log lines received.'}</p>}
+      {hasEntries && !following && <button type="button" className={styles.latest} onClick={() => setFollowing(true)}>
+        <ArrowDown size={14} />Jump to latest
+      </button>}
       {confirmClear && <ConfirmationPanel
         title={`Clear all buffered entries for ${title}${scope.kind === 'namespace' ? ' and its descendants' : ''}?`}
         label="Clear buffer"

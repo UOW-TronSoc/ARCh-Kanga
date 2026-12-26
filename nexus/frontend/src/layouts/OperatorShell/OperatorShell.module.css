@@ -24,6 +24,7 @@
 .battery svg { width: 100%; height: 100%; }
 .battery span { position: absolute; inset: 0 0.42rem 0 0; display: grid; place-items: center; font-size: .58rem; font-weight: 700; letter-spacing: -.02em; }
 .batteryFill { fill: currentColor; opacity: .38; }
+.batteryUnknown { color: var(--text-muted); }
 .batteryMid { color: #e2b84a; }
 .batteryLow { color: #ef5b54; }
 .link { display: grid; place-items: center; }

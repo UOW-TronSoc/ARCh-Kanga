@@ -22,30 +22,28 @@ export function TelemetryRail() {
       <details className={styles.section} open>
         <summary><span><Gauge size={14} />SYSTEM</span><ChevronDown size={14} /></summary>
         <div className={styles.systemContent}>
-          {battery != null && <div className={styles.battery}>
+          <div className={styles.battery}>
             <span><Battery size={15} /> Battery</span>
-            <strong className={battery <= 20 ? styles.bad : undefined}>{format(battery, 0)}<small>%</small></strong>
-          </div>}
+            <strong className={battery != null && battery <= 20 ? styles.bad : undefined}>{format(battery, 0)}<small>%</small></strong>
+          </div>
           <dl className={styles.readings}>
-            {rover.battery.currentDrawA != null && <div><dt>Current draw</dt><dd>{format(rover.battery.currentDrawA)} <small>A</small></dd></div>}
+            <div><dt>Current draw</dt><dd>{format(rover.battery.currentDrawA)} <small>A</small></dd></div>
             <div><dt>WHS link</dt><dd className={safety.whsOnline ? styles.good : styles.bad}>{safety.whsOnline ? 'ONLINE' : 'OFFLINE'}</dd></div>
-            {connection.lastUpdate != null && <div><dt>Telemetry</dt><dd title={connection.lastUpdate} className={connection.stale ? styles.warn : undefined}>
-              {Number.isFinite(updated) ? clock.format(updated) : connection.lastUpdate}
-            </dd></div>}
-            {connection.latencyMs != null && <div><dt>Latency</dt><dd>{connection.latencyMs} ms</dd></div>}
+            <div><dt>Telemetry</dt><dd title={connection.lastUpdate ?? undefined} className={connection.stale ? styles.warn : undefined}>
+              {Number.isFinite(updated) ? clock.format(updated) : connection.lastUpdate ?? '—'}
+            </dd></div>
+            <div><dt>Latency</dt><dd>{connection.latencyMs ?? '—'} <small>ms</small></dd></div>
           </dl>
         </div>
       </details>
-      {[rover.body.linearSpeedMps, rover.body.yawRateDegS, rover.body.pitchDeg].some(value => value != null) && (
-        <details className={styles.section} open>
-          <summary><span><Activity size={14} />MOTION</span><ChevronDown size={14} /></summary>
-          <dl className={styles.readings}>
-            {rover.body.linearSpeedMps != null && <div><dt>Ground speed</dt><dd>{format(rover.body.linearSpeedMps, 2)} <small>m/s</small></dd></div>}
-            {rover.body.yawRateDegS != null && <div><dt>Yaw rate</dt><dd>{format(rover.body.yawRateDegS)} <small>°/s</small></dd></div>}
-            {rover.body.pitchDeg != null && <div><dt>Body pitch</dt><dd>{format(rover.body.pitchDeg)} <small>°</small></dd></div>}
-          </dl>
-        </details>
-      )}
+      <details className={styles.section} open>
+        <summary><span><Activity size={14} />MOTION</span><ChevronDown size={14} /></summary>
+        <dl className={styles.readings}>
+          <div><dt>Ground speed</dt><dd>{format(rover.body.linearSpeedMps, 2)} <small>m/s</small></dd></div>
+          <div><dt>Roll</dt><dd>{format(rover.body.rollDeg)}°</dd></div>
+          <div><dt>Pitch</dt><dd>{format(rover.body.pitchDeg)}°</dd></div>
+        </dl>
+      </details>
       <details className={styles.section}>
         <summary><span>DRIVE DETAILS</span><ChevronDown size={14} /></summary>
         <div className={styles.driveRows}>

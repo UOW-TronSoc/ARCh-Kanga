@@ -40,7 +40,7 @@
 /* Use identical wrapping and scrollbar widths for the text and colour layers. */
 .editor { resize: vertical; overflow: hidden; min-height: 14rem; display: block; position: relative; min-width: 0; background: var(--background); border-radius: var(--radius-md); }
 .editor textarea, .editor .mirror {
-  padding-left: 5ch;
+  padding-left: 6.5ch;
   display: block;
   overflow-y: scroll;
   white-space: pre-wrap;
@@ -103,7 +103,7 @@
 .line::before {
   content: attr(data-line);
   position: absolute;
-  right: calc(100% + 1ch);
+  right: calc(100% + 2.5ch);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }

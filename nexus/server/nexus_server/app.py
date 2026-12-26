@@ -53,6 +53,7 @@ def create_app(
     rate = telemetry_hz if telemetry_hz is not None else float(os.environ.get("NEXUS_TELEMETRY_HZ", "5"))
     hub = TelemetryHub(store, hz=rate)
     selected.add_configurator(lambda node: configure_drivestop(node, store))
+    selected.add_configurator(hub.attach_imu)
     launch_agent = RosLaunchAgent(selected)
     selected.add_configurator(launch_agent.attach)
     ros_logs, http_logs = LogBuffer(4000), LogBuffer(2000)

@@ -23,8 +23,9 @@ test('uses agent actions, confirms stop and disables control when status is unav
   render(<LaunchPage live />);
 
   const simulation = within(await screen.findByRole('region', { name: 'Core Simulation' }));
-  expect(simulation.queryByText('Health')).toBeNull();
-  expect(simulation.queryByText('Runtime')).toBeNull();
+  expect(simulation.getByText('Health')).toBeVisible();
+  expect(simulation.getByText('NOT CHECKED')).toBeVisible();
+  expect(simulation.getByText('Runtime').nextElementSibling).toHaveTextContent('—');
   expect(simulation.getByText('Owned by agent')).not.toBeVisible();
   fireEvent.click(simulation.getByText('Details'));
   expect(simulation.getByText('Owned by agent')).toBeVisible();

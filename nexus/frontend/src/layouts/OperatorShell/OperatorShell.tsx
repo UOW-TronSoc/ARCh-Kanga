@@ -13,17 +13,17 @@ import styles from './OperatorShell.module.css';
 const ROVER_PATH = '/rover';
 
 function BatteryMark({ percentage }: { percentage: number | null }) {
-  if (percentage == null || !Number.isFinite(percentage)) return null;
-  const value = Math.max(0, Math.min(100, percentage));
-  const tone = value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : '';
+  const known = percentage != null && Number.isFinite(percentage);
+  const value = known ? Math.max(0, Math.min(100, percentage)) : 0;
+  const tone = !known ? styles.batteryUnknown : value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : '';
   return (
-    <span className={`${styles.battery} ${tone}`} title="Battery" role="img" aria-label={`Battery ${Math.round(value)} percent`}>
+    <span className={`${styles.battery} ${tone}`} title="Battery" role="img" aria-label={known ? `Battery ${Math.round(value)} percent` : 'Battery unknown'}>
       <svg viewBox="0 0 48 22" aria-hidden="true">
         <rect className={styles.batteryFill} x="2.2" y="2.2" width={Math.max(0, 37.6 * value / 100)} height="17.6" rx="1.4" />
         <rect x="1" y="1" width="40" height="20" rx="3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="M43 7.2h2.2a1.4 1.4 0 0 1 1.4 1.4v4.8a1.4 1.4 0 0 1-1.4 1.4H43" fill="none" stroke="currentColor" strokeWidth="1.6" />
       </svg>
-      <span>{Math.round(value)}</span>
+      <span>{known ? Math.round(value) : '—'}</span>
     </span>
   );
 }
@@ -87,7 +87,7 @@ export function OperatorShell() {
                 >
                   {connection.phase === 'connected' ? <Wifi size={18} strokeWidth={1.8} /> : connection.phase === 'disconnected' ? <WifiOff size={18} strokeWidth={1.8} /> : <WifiLow size={18} strokeWidth={1.8} />}
                 </span>
-                {connection.latencyMs != null && <span className={styles.ping} title="Ping">{Math.round(connection.latencyMs)}ms</span>}
+                <span className={styles.ping} title="Ping">{connection.latencyMs == null ? '—' : `${Math.round(connection.latencyMs)}ms`}</span>
               </div>
               <div className={styles.team}>UOW <b>TRONSOC</b></div>
             </div>
@@ -135,10 +135,9 @@ export function OperatorShell() {
             </nav>
           )}
 
-          {onRover && <DriveControlPanel />}
           <main className={styles.content}>
             {/* Kept mounted so the 3D renderer and camera feeds survive route changes. */}
-            <div className={styles.persistentPage} hidden={!onRover}><RoverPage /></div>
+            <div className={styles.persistentPage} hidden={!onRover}><RoverPage>{onRover && <DriveControlPanel />}</RoverPage></div>
             <Outlet />
           </main>
         </div>

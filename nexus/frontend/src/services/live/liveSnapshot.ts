@@ -20,8 +20,9 @@ export function createWaitingLiveSnapshot(): AppSnapshot {
       body: {
         positionM: { x: 0, y: 0, z: 0 },
         yawDeg: 0,
+        rollDeg: null,
         pitchDeg: null,
-        linearSpeedMps: 0,
+        linearSpeedMps: null,
         yawRateDegS: 0,
       },
       wheels: [],

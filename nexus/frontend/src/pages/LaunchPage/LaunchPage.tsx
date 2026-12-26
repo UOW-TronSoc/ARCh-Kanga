@@ -178,8 +178,8 @@ export function LaunchPage({ live = import.meta.env.VITE_NEXUS_DATA_SOURCE === '
                   action={<span className={styles.state}>{system.state}</span>}>
                   <div className={styles.details}>
                     <dl>
-                      {system.health && system.health !== 'NOT_CHECKED' && <div><dt>Health</dt><dd>{system.health.replaceAll('_', ' ')}</dd></div>}
-                      {runtime && <div><dt>Runtime</dt><dd>{runtime}</dd></div>}
+                      <div><dt>Health</dt><dd>{system.health?.replaceAll('_', ' ') || '—'}</dd></div>
+                      <div><dt>Runtime</dt><dd>{runtime ?? '—'}</dd></div>
                     </dl>
                     {system.state === 'UNMANAGED' && <p>This profile is running outside the launch agent. Stop the external launch before managing it here.</p>}
                     {system.last_error && <p className={styles.error}>{system.last_error} <Link to={LOGS_PATH}>View logs</Link></p>}
@@ -187,7 +187,8 @@ export function LaunchPage({ live = import.meta.env.VITE_NEXUS_DATA_SOURCE === '
                       {actionsFor(system).map((action) => (
                         <div key={action} className={styles.action}>
                           <Button type="button"
-                            variant={action === 'start' ? 'primary' : action === 'stop' ? 'danger' : 'secondary'}
+                            className={styles[action]}
+                            variant={action === 'stop' ? 'danger' : 'secondary'}
                             disabled={!!busy || status.kind !== 'ready' || !actionAvailable(system, action)}
                             onClick={() => setConfirmation({ id: system.id, action })}>
                             {labels[action]}{busy?.id === system.id && busy.action === action ? '…' : ''}
@@ -209,8 +210,8 @@ export function LaunchPage({ live = import.meta.env.VITE_NEXUS_DATA_SOURCE === '
                       <summary>Details</summary>
                       <dl>
                         <div><dt>Owned by agent</dt><dd>{system.owned ? 'Yes' : 'No'}</dd></div>
-                        {system.transitioned_at && <div><dt>Last transition</dt><dd>{new Date(system.transitioned_at).toLocaleString()}</dd></div>}
-                        {system.exit_code !== null && <div><dt>Exit code</dt><dd>{system.exit_code}</dd></div>}
+                        <div><dt>Last transition</dt><dd>{system.transitioned_at ? new Date(system.transitioned_at).toLocaleString() : '—'}</dd></div>
+                        <div><dt>Exit code</dt><dd>{system.exit_code ?? '—'}</dd></div>
                       </dl>
                     </details>
                   </div>

@@ -35,3 +35,9 @@
 .driveRows tbody tr { border-top: 1px solid var(--border-subtle); }
 .driveRows thead th { color: var(--text-muted); font-family: var(--font-sans); font-size: .6rem; }
 .driveRows thead small { display: block; margin-top: .15rem; font-size: .5rem; font-weight: 400; }
+
+@media (min-width: 901px) and (max-height: 960px) {
+  .readings > div { min-height: 1.6rem; }
+  .battery { padding-block: .45rem; }
+  .section summary { min-height: 2.15rem; }
+}

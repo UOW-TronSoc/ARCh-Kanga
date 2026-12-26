@@ -21,7 +21,7 @@
 
 .details { padding: 1rem; }
 .details dl { margin: 0; }
-.details > dl:empty, .actions:empty { display: none; }
+.actions:empty { display: none; }
 .details > dl { margin-bottom: .75rem; }
 .details summary { cursor: pointer; font-size: .78rem; }
 .details details { margin-top: .75rem; }
@@ -34,6 +34,8 @@
 .error { color: var(--danger); }
 .action:has([role="group"]) > button { visibility: hidden; }
 .action { position: relative; display: grid; flex: 1 1 12rem; }
+.action .start { background: var(--accent-blue); color: white; }
+.action .stop { box-shadow: none; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 
 .details dt { color: var(--text-secondary); font-size: .68rem; }

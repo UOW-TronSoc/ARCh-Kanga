@@ -163,7 +163,7 @@ export function CommissioningPage() {
     {connectionError && <p role="alert" className={styles.error}>{connectionError} · Reconnecting…</p>}
     {system && !system.available && <p>{system.label} commissioning is unavailable. {system.description}</p>}
     {system?.available && <div className={styles.columns}>
-      <Panel title="Configuration" action={<span role="status" className={styles.meta}>{!doc ? (loadError ? 'Unavailable' : 'Loading') : dirty ? 'Unsaved' : 'Saved'}</span>}>
+      <Panel className={styles.configuration} title="Configuration" action={<span role="status" className={styles.meta}>{!doc ? (loadError ? 'Unavailable' : 'Loading') : dirty ? 'Unsaved' : 'Saved'}</span>}>
         <div className={styles.body}>
           <div className={styles.tabs} role="group" aria-label="Configuration scope">
             {(Object.keys(tabs) as Tab[]).map(id => <button key={id} aria-pressed={id === tab}

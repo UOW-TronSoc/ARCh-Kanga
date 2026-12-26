@@ -184,23 +184,25 @@ export function LaunchPage({ live = import.meta.env.VITE_NEXUS_DATA_SOURCE === '
                   {system.last_error && <p className={styles.error}>{system.last_error}</p>}
                   <div className={styles.actions}>
                     {actionsFor(system).map((action) => (
-                      <Button key={action} type="button"
-                        variant={action === 'start' ? 'primary' : action === 'stop' ? 'danger' : 'secondary'}
-                        disabled={!!busy || status.kind !== 'ready' || !actionAvailable(system, action)}
-                        onClick={() => setConfirmation({ id: system.id, action })}>
-                        {labels[action]}{busy?.id === system.id && busy.action === action ? '…' : ''}
-                      </Button>
+                      <div key={action} className={styles.action}>
+                        <Button type="button"
+                          variant={action === 'start' ? 'primary' : action === 'stop' ? 'danger' : 'secondary'}
+                          disabled={!!busy || status.kind !== 'ready' || !actionAvailable(system, action)}
+                          onClick={() => setConfirmation({ id: system.id, action })}>
+                          {labels[action]}{busy?.id === system.id && busy.action === action ? '…' : ''}
+                        </Button>
+                        {confirmation?.id === system.id && confirmation.action === action && (
+                          <InlineConfirmation
+                            title={`${labels[action]} ${system.label}?`}
+                            label={labels[action]}
+                            danger={action === 'stop'}
+                            disabled={status.kind !== 'ready' || !actionAvailable(system, action)}
+                            onCancel={() => setConfirmation(null)}
+                            onConfirm={() => void runAction(system, action)}
+                          />
+                        )}
+                      </div>
                     ))}
-                    {confirmation?.id === system.id && (
-                      <InlineConfirmation
-                        title={`${labels[confirmation.action]} ${system.label}?`}
-                        label={labels[confirmation.action]}
-                        danger={confirmation.action === 'stop'}
-                        disabled={status.kind !== 'ready' || !actionAvailable(system, confirmation.action)}
-                        onCancel={() => setConfirmation(null)}
-                        onConfirm={() => void runAction(system, confirmation.action)}
-                      />
-                    )}
                   </div>
                 </div>
               </Panel>

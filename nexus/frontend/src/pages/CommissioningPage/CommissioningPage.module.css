@@ -1,17 +1,18 @@
-.page, .side, .body { display: grid; gap: .85rem; align-content: start; min-width: 0; }
+.side, .body { display: grid; gap: .85rem; align-content: start; min-width: 0; }
+.page, .configuration, .configuration .body { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
 .page { gap: 1rem; }
 .selection, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .selection { gap: 1rem; align-items: end; }
 .selection label { display: grid; gap: .35rem; font-weight: 650; }
 .selection select { min-width: 9rem; padding: .55rem; background: var(--surface-raised); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: var(--radius-md); font: inherit; }
 .meta, .body p, .page code, .progress small { color: var(--text-secondary); font-size: .82rem; line-height: 1.5; }
-.columns { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30vw, 28rem); align-items: start; }
+.columns { flex: 1 0 auto; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30vw, 28rem); }
 .body { padding: 1rem; }
 .body h3 { font-size: 1rem; }
 .tabs button { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-strong); padding: .5rem .7rem; font: inherit; border-radius: var(--radius-md); cursor: pointer; }
 .tabs button[aria-pressed=true] { background: var(--navy); color: white; border-color: var(--success); }
-.file { display: grid; gap: .5rem; font: .8rem var(--font-mono); color: var(--text-secondary); }
-.file textarea, .mirror { resize: vertical; min-height: 14rem; height: clamp(17rem, 40vh, 32rem); width: 100%; background: var(--background); border: 1px solid var(--border-strong); color: var(--text-primary); border-radius: var(--radius-md); padding: .75rem; font: .83rem/1.6 var(--font-mono); tab-size: 4; }
+.file { flex: 1 0 auto; display: grid; grid-template-rows: auto 1fr; gap: .5rem; font: .8rem var(--font-mono); color: var(--text-secondary); }
+.file textarea, .mirror { resize: none; min-height: 14rem; height: 100%; width: 100%; background: var(--background); border: 1px solid var(--border-strong); color: var(--text-primary); border-radius: var(--radius-md); padding: .75rem; font: .83rem/1.6 var(--font-mono); tab-size: 4; }
 .page :focus-visible { outline: 2px solid var(--success); outline-offset: 2px; }
 .actions button, .tabs button, .selection { font-size: .86rem; }
 .body hr { width: 100%; border: 0; border-top: 1px solid var(--border-subtle); }
@@ -20,7 +21,14 @@
 .progress li { display: flex; align-items: baseline; justify-content: space-between; padding: .5rem 0; gap: .5rem; border-bottom: 1px solid var(--border-subtle); }
 .progress small { display: block; overflow-wrap: anywhere; }
 .progress li > span { font-size: .78rem; }
-@media (max-width: 48rem) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 48.01rem) {
+  .side { contain: size; overflow-y: auto; }
+}
+@media (max-width: 48rem) {
+  .page, .columns { flex: 1 0 0; min-height: 0; }
+  .columns { display: flex; flex-direction: column; }
+  .configuration { flex: 0 0 100%; }
+}
 .body :where(h3, p, hr, ul) { margin: 0; }
 .body .error { margin: 0; }
 
@@ -30,7 +38,7 @@
 .info dd { margin: 0; font-family: var(--font-mono); }
 
 /* Use identical wrapping and scrollbar widths for the text and colour layers. */
-.editor { display: block; position: relative; min-width: 0; background: var(--background); border-radius: var(--radius-md); }
+.editor { resize: vertical; overflow: hidden; min-height: 14rem; display: block; position: relative; min-width: 0; background: var(--background); border-radius: var(--radius-md); }
 .editor textarea, .editor .mirror {
   display: block;
   overflow-y: scroll;
@@ -51,6 +59,7 @@
   scrollbar-color: transparent transparent;
 }
 .editor textarea { position: relative; color: transparent; caret-color: var(--text-primary); }
+.editor:focus-within { outline: 2px solid var(--success); outline-offset: 2px; }
 .editor textarea::selection { background: rgb(75 126 255 / .38); color: transparent; }
 .section { color: #c5a3ff; }
 .key { color: #8acbff; }

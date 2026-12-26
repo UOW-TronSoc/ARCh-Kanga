@@ -14,11 +14,9 @@ interface Props {
 export function InlineConfirmation({ title, label, danger, disabled, onCancel, onConfirm }: Props) {
   const row = useRef<HTMLDivElement>(null);
   const cancel = useRef(onCancel);
-  const opened = useRef(0);
   useLayoutEffect(() => { cancel.current = onCancel; }, [onCancel]);
 
   useLayoutEffect(() => {
-    opened.current = performance.now();
     const dismiss = () => cancel.current();
     const outside = (event: Event) => {
       if (!row.current?.contains(event.target as Node)) dismiss();
@@ -45,11 +43,7 @@ export function InlineConfirmation({ title, label, danger, disabled, onCancel, o
       onKeyDown={(event) => { if (event.key === 'Enter') event.stopPropagation(); }}>
       <Button type="button" autoFocus className={styles.cancel} onClick={onCancel}>Cancel</Button>
       <Button type="button" className={danger ? styles.danger : styles.confirm} disabled={disabled}
-        onClick={(event) => {
-          // Ignore the second pointer click of a double-click on the original action.
-          if (event.detail && performance.now() - opened.current < 400) return;
-          onConfirm();
-        }}>{label}</Button>
+        onClick={onConfirm}>{label}</Button>
     </div>
   );
 }

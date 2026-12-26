@@ -28,11 +28,12 @@ test('uses agent actions, confirms stop and disables control when status is unav
   const stop = simulation.getByRole('button', { name: 'Stop' });
   fireEvent.click(stop);
   const dialog = within(screen.getByRole('group', { name: 'Stop Core Simulation?' }));
-  fireEvent.click(dialog.getByRole('button', { name: 'Stop' }), { detail: 2 });
+  expect(fetch).toHaveBeenCalledTimes(1);
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
   expect(fetch).toHaveBeenCalledTimes(1);
-  fireEvent.click(stop);
-  fireEvent.click(within(screen.getByRole('group', { name: 'Stop Core Simulation?' })).getByRole('button', { name: 'Stop' }));
+  fireEvent.click(stop, { detail: 1 });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fireEvent.click(within(screen.getByRole('group', { name: 'Stop Core Simulation?' })).getByRole('button', { name: 'Stop' }), { detail: 2 });
   expect(fetch).toHaveBeenNthCalledWith(2, '/api/systems/core_sim/stop', { method: 'POST' });
   expect(stop).toBeDisabled();
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Onboard launch agent is unavailable'));

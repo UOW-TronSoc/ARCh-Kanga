@@ -2,17 +2,31 @@ import { Panel } from '../../components/ui/Panel';
 import type { ConfigDocument } from './commissioningApi';
 import styles from './CommissioningPage.module.css';
 
-export function CoreInformation({ info }: { info: NonNullable<ConfigDocument['core_info']> }) {
+type Limits = NonNullable<ConfigDocument['core_info']>;
+const rows = [
+  ['Overdrive ceiling', 'max_percent', '%', 0],
+  ['Wheel speed', 'wheel_rpm', ' RPM', 3],
+  ['Wheel acceleration', 'wheel_acceleration_rad_s2', ' rad/s²', 4],
+  ['Forward', 'forward_m_s', ' m/s', 4],
+  ['Lateral', 'lateral_m_s', ' m/s', 4],
+  ['Yaw', 'yaw_rad_s', ' rad/s', 4],
+] as const;
+
+export function CoreInformation({ info, preview }: { info: Limits; preview?: Limits }) {
   return (
     <Panel title="Calculated limits" aria-label="Calculated limits"
-      action={<span className={styles.meta}>Saved settings</span>}>
+      action={<span className={styles.meta}>{preview ? 'Saved → Preview' : 'Saved settings'}</span>}>
       <dl className={styles.info}>
-        <div><dt>Overdrive ceiling</dt><dd>{info.max_percent}%</dd></div>
-        <div><dt>Wheel speed</dt><dd>{+info.wheel_rpm.toFixed(3)} RPM</dd></div>
-        <div><dt>Wheel acceleration</dt><dd>{info.wheel_acceleration_rad_s2.toFixed(4)} rad/s²</dd></div>
-        <div><dt>Forward</dt><dd>{info.forward_m_s.toFixed(4)} m/s</dd></div>
-        <div><dt>Lateral</dt><dd>{info.lateral_m_s.toFixed(4)} m/s</dd></div>
-        <div><dt>Yaw</dt><dd>{info.yaw_rad_s.toFixed(4)} rad/s</dd></div>
+        {rows.map(([label, key, unit, digits]) => {
+          const saved = info[key].toFixed(digits);
+          const next = preview?.[key].toFixed(digits);
+          return (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>{next && saved !== next ? <><span>{saved} → </span>{next}</> : saved}{unit}</dd>
+            </div>
+          );
+        })}
       </dl>
     </Panel>
   );

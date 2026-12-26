@@ -3,6 +3,8 @@ import { InlineConfirmation } from '../../components/ui/InlineConfirmation';
 import backdrop from '../../components/ui/OperatorBackdrop.module.css';
 import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
+import { Link } from 'react-router-dom';
+import { LOGS_PATH } from '../SystemsPage/tools';
 import { LaunchUnavailable } from './LaunchUnavailable';
 import styles from './LaunchPage.module.css';
 
@@ -34,13 +36,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 function elapsed(system: LaunchSystem) {
-  if (!system.started_at) return '—';
+  if (!system.started_at) return null;
   const active = ['STARTING', 'RUNNING', 'STOPPING'].includes(system.state);
   const finished = system.state === 'STOPPED' || system.state === 'FAILED';
-  if (!active && !finished) return '—';
+  if (!active && !finished) return null;
   const end = active ? Date.now() : Date.parse(system.transitioned_at);
   const seconds = Math.max(0, Math.floor((end - Date.parse(system.started_at)) / 1000));
-  if (!Number.isFinite(seconds)) return '—';
+  if (!Number.isFinite(seconds)) return null;
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   const padded = (value: number) => String(value).padStart(2, '0');
@@ -167,47 +169,55 @@ export function LaunchPage({ live = import.meta.env.VITE_NEXUS_DATA_SOURCE === '
         {actionError && <p role="alert" className={styles.error}>{actionError}</p>}
         {live && status.kind === 'ready' && systems.length === 0 && <p>The launch agent returned no profiles.</p>}
         <div className={styles.profiles} ref={grid}>
-          {systems.map((system, index) => (
-            <Fragment key={system.id}>
-              {rowStarts.has(index) && <div className={styles.rowBreak} aria-hidden="true" />}
-              <Panel title={system.label} aria-label={system.label}>
-                <div className={styles.details}>
-                  <p className={styles.state} data-state={system.state}>{system.state}</p>
-                  <dl>
-                    <div><dt>Health</dt><dd>{system.health.replaceAll('_', ' ')}</dd></div>
-                    <div><dt>Owned by agent</dt><dd>{system.owned ? 'Yes' : 'No'}</dd></div>
-                    <div><dt>Elapsed</dt><dd>{elapsed(system)}</dd></div>
-                    <div><dt>Last transition</dt><dd>{system.transitioned_at ? new Date(system.transitioned_at).toLocaleString() : '—'}</dd></div>
-                  </dl>
-                  {system.state === 'UNMANAGED' && <p>This profile is running outside the launch agent. Stop the external launch before managing it here.</p>}
-                  {system.exit_code !== null && <p>Exit code {system.exit_code}</p>}
-                  {system.last_error && <p className={styles.error}>{system.last_error}</p>}
-                  <div className={styles.actions}>
-                    {actionsFor(system).map((action) => (
-                      <div key={action} className={styles.action}>
-                        <Button type="button"
-                          variant={action === 'start' ? 'primary' : action === 'stop' ? 'danger' : 'secondary'}
-                          disabled={!!busy || status.kind !== 'ready' || !actionAvailable(system, action)}
-                          onClick={() => setConfirmation({ id: system.id, action })}>
-                          {labels[action]}{busy?.id === system.id && busy.action === action ? '…' : ''}
-                        </Button>
-                        {confirmation?.id === system.id && confirmation.action === action && (
-                          <InlineConfirmation
-                            title={`${labels[action]} ${system.label}?`}
-                            label={labels[action]}
-                            danger={action === 'stop'}
-                            disabled={status.kind !== 'ready' || !actionAvailable(system, action)}
-                            onCancel={() => setConfirmation(null)}
-                            onConfirm={() => void runAction(system, action)}
-                          />
-                        )}
-                      </div>
-                    ))}
+          {systems.map((system, index) => {
+            const runtime = elapsed(system);
+            return (
+              <Fragment key={system.id}>
+                {rowStarts.has(index) && <div className={styles.rowBreak} aria-hidden="true" />}
+                <Panel title={system.label} aria-label={system.label}
+                  action={<span className={styles.state}>{system.state}</span>}>
+                  <div className={styles.details}>
+                    <dl>
+                      {system.health && system.health !== 'NOT_CHECKED' && <div><dt>Health</dt><dd>{system.health.replaceAll('_', ' ')}</dd></div>}
+                      {runtime && <div><dt>Runtime</dt><dd>{runtime}</dd></div>}
+                    </dl>
+                    {system.state === 'UNMANAGED' && <p>This profile is running outside the launch agent. Stop the external launch before managing it here.</p>}
+                    {system.last_error && <p className={styles.error}>{system.last_error} <Link to={LOGS_PATH}>View logs</Link></p>}
+                    <div className={styles.actions}>
+                      {actionsFor(system).map((action) => (
+                        <div key={action} className={styles.action}>
+                          <Button type="button"
+                            variant={action === 'start' ? 'primary' : action === 'stop' ? 'danger' : 'secondary'}
+                            disabled={!!busy || status.kind !== 'ready' || !actionAvailable(system, action)}
+                            onClick={() => setConfirmation({ id: system.id, action })}>
+                            {labels[action]}{busy?.id === system.id && busy.action === action ? '…' : ''}
+                          </Button>
+                          {confirmation?.id === system.id && confirmation.action === action && (
+                            <InlineConfirmation
+                              title={`${labels[action]} ${system.label}?`}
+                              label={labels[action]}
+                              danger={action === 'stop'}
+                              disabled={status.kind !== 'ready' || !actionAvailable(system, action)}
+                              onCancel={() => setConfirmation(null)}
+                              onConfirm={() => void runAction(system, action)}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <details>
+                      <summary>Details</summary>
+                      <dl>
+                        <div><dt>Owned by agent</dt><dd>{system.owned ? 'Yes' : 'No'}</dd></div>
+                        {system.transitioned_at && <div><dt>Last transition</dt><dd>{new Date(system.transitioned_at).toLocaleString()}</dd></div>}
+                        {system.exit_code !== null && <div><dt>Exit code</dt><dd>{system.exit_code}</dd></div>}
+                      </dl>
+                    </details>
                   </div>
-                </div>
-              </Panel>
-            </Fragment>
-          ))}
+                </Panel>
+              </Fragment>
+            );
+          })}
         </div>
       </div>
     </div>

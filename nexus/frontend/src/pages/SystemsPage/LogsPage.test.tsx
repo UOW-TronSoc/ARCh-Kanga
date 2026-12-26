@@ -49,3 +49,14 @@ it('keeps filters and expanded ROS folders across source and sidebar changes', a
   await user.click(screen.getByRole('button', { name: 'sim only' }));
   expect(screen.getByText('Waiting for the simulation clock')).toBeVisible();
 });
+
+it('copies a log entry and resumes from a paused view', async () => {
+  const user = userEvent.setup();
+  render(<LogsPage />);
+  await user.click(screen.getByRole('button', { name: 'Pause' }));
+  const entry = screen.getByText('Starting Core Simulation').closest('li')!;
+  await user.click(within(entry).getByRole('button', { name: 'Copy log entry' }));
+  expect(await navigator.clipboard.readText()).toContain('Starting Core Simulation');
+  await user.click(screen.getByRole('button', { name: 'Resume' }));
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeVisible();
+});

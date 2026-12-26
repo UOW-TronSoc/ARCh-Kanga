@@ -16,7 +16,6 @@ export function RoverPage() {
           sizeFor={(slot) => (slot.id === MAIN_SLOT ? 'main' : 'inset')}
           slotClassName={(slot) => (slot.id === MAIN_SLOT ? styles.mainView : styles.insetView)}
         />
-        <div className={styles.title}><span>ROVER / CORE</span><h1>Kanga</h1></div>
         <div className={styles.telemetry}><TelemetryRail /></div>
       </div>
     </div>

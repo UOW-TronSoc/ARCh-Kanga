@@ -434,7 +434,7 @@ class CommissioningConfigStore:
                 _read_text(default_path),
             )
 
-    def read_soft_limits(self, subsystem_id: str) -> dict:
+    def read_soft_limits(self, subsystem_id: str, *, draft: str | None = None) -> dict:
         subsystem = self.catalog.subsystem(subsystem_id)
         active_path, default_path, hard_profile = _require_paths(
             subsystem,
@@ -442,7 +442,7 @@ class CommissioningConfigStore:
             subsystem.default_soft_limits,
             subsystem.hard_profile,
         )
-        content = _read_text(active_path)
+        content = _read_text(active_path) if draft is None else draft
         return self._soft_limit_document(subsystem, content, _read_text(default_path), hard_profile)
 
     def write_soft_limits(

@@ -13,9 +13,33 @@ import styles from './CommissioningPage.module.css';
 
 const restartKey = 'nexus.coreSettingsChangedAt';
 const live = import.meta.env.VITE_NEXUS_DATA_SOURCE === 'live';
-const tabs = { motor: 'Individual motor', shared: 'Shared settings', limits: 'Core limits' };
+const tabs = { motor: 'Individual motor', shared: 'Shared settings', limits: 'Core settings' };
 interface LaunchStatus { id: string; state: string; started_at: string | null }
 type Tab = keyof typeof tabs;
+
+type Limits = NonNullable<ConfigDocument['core_info']>;
+type Preview = { path: string; draft: string; limits?: Limits; error?: string };
+
+function useCorePreview(path: string, draft?: string) {
+  const [result, setResult] = useState<Preview>();
+  useEffect(() => {
+    if (draft === undefined) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const limits = await write<Limits>(path + '/preview', 'POST', { content: draft }, controller.signal);
+        if (!controller.signal.aborted) setResult({ path, draft, limits });
+      } catch (error) {
+        if (!controller.signal.aborted) setResult({ path, draft, error: errorMessage(error) });
+      }
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [path, draft]);
+  return result?.path === path && result.draft === draft ? result : undefined;
+}
 
 export function CommissioningPage() {
   const [catalog, setCatalog] = useState<Subsystem[]>([]);
@@ -41,6 +65,7 @@ export function CommissioningPage() {
   const doc = documents[path];
   const content = drafts[path] ?? doc?.content ?? '';
   const dirty = !!doc && content !== doc.content;
+  const preview = useCorePreview(path, tab === 'limits' && dirty ? content : undefined);
   const unsaved = Object.keys(drafts).some(key => drafts[key] !== documents[key]?.content);
   const active = isActive(job);
   const locked = busy || active;
@@ -172,7 +197,8 @@ export function CommissioningPage() {
           <label className={styles.file}>{filename}
             <ConfigEditor key={path} language={tab === 'limits' ? 'yaml' : 'python'}
               aria-label={tabs[tab] + ' configuration'} value={content} disabled={!doc || locked}
-              onChange={e => edit(e.target.value)} spellCheck={false} autoCapitalize="off" />
+              original={doc?.content ?? ''} error={actionError || preview?.error}
+              onEdit={edit} onSave={saveFile} spellCheck={false} autoCapitalize="off" />
           </label>
           {restartReminder && (
             <div className={styles.restart}>
@@ -225,7 +251,8 @@ export function CommissioningPage() {
               'Assert drivestop first. Each operation releases it, then reasserts it.'}</p>
           </div>
         </Panel>
-        {tab === 'limits' && doc?.core_info && <CoreInformation info={doc.core_info} />}
+        {tab === 'limits' && doc?.core_info && <CoreInformation info={doc.core_info} preview={preview?.limits} />}
+        {preview?.error && !actionError && <div className={styles.error}>{preview.error}</div>}
         {job && <JobProgress job={job} busy={busy} error={active ? actionError || connectionError : ''} onAction={update}/>}
       </div>
     </div>}

@@ -40,6 +40,7 @@
 /* Use identical wrapping and scrollbar widths for the text and colour layers. */
 .editor { resize: vertical; overflow: hidden; min-height: 14rem; display: block; position: relative; min-width: 0; background: var(--background); border-radius: var(--radius-md); }
 .editor textarea, .editor .mirror {
+  padding-left: 5ch;
   display: block;
   overflow-y: scroll;
   white-space: pre-wrap;
@@ -61,12 +62,12 @@
 .editor textarea { position: relative; color: transparent; caret-color: var(--text-primary); }
 .editor:focus-within { outline: 2px solid var(--success); outline-offset: 2px; }
 .editor textarea::selection { background: rgb(75 126 255 / .38); color: transparent; }
-.section { color: #c5a3ff; }
+.section { color: #e1e7ff; }
 .key { color: #8acbff; }
 .number { color: #ffc578; }
 .boolean { color: #ff9eaa; }
-.string { color: #82dec6; }
-.comment { color: #8ca798; }
+.string { color: #ffe2aa; }
+.comment { color: #969da8; }
 @media (forced-colors: active) {
   .editor .mirror { display: none; }
   .editor textarea { color: CanvasText; }
@@ -96,3 +97,17 @@
   .restart a { grid-column: 2; }
   .restart button { grid-column: 3; grid-row: 1; }
 }
+
+.info dd span { color: var(--text-muted); }
+.line { display: block; position: relative; }
+.line::before {
+  content: attr(data-line);
+  position: absolute;
+  right: calc(100% + 1ch);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.editor:focus-within .line[data-active="true"] { background: rgb(255 255 255 / .055); }
+.line[data-modified="true"]::before { color: #ffc578; }
+.editor .line[data-error="true"] { background: rgb(237 10 0 / .16); }
+.line[data-error="true"]::before { color: #ffaba5; }

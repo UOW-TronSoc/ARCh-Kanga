@@ -104,13 +104,24 @@
 }
 
 .stream li {
+  position: relative;
   display: grid;
   grid-template-columns: 8ch 8ch minmax(10ch, 1fr) minmax(0, 2.5fr);
   gap: .15rem .65rem;
-  padding: .35rem .85rem;
+  padding: .35rem 2rem .35rem .85rem;
   overflow-wrap: anywhere;
 }
 
+.status button, .copy {
+  background: transparent;
+  color: var(--text-primary);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.status button:hover { text-decoration: underline; }
+.copy { position: absolute; right: .5rem; top: .35rem; opacity: 0; }
+.stream li:hover .copy, .copy:focus-visible { opacity: 1; }
 .stream li:nth-child(even) { background: rgb(255 255 255 / .025); }
 .stream time, .logger, .empty { color: var(--text-secondary); }
 .message { white-space: pre-wrap; }

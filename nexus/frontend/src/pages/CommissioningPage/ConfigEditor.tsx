@@ -1,11 +1,12 @@
-import { memo, useLayoutEffect, useRef, type TextareaHTMLAttributes } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type KeyboardEvent, type TextareaHTMLAttributes } from 'react';
 import styles from './CommissioningPage.module.css';
 
 type Language = 'yaml' | 'python';
 
 // Commissioning accepts YAML scalar settings and Python motor assignments.
 // Preserve all whitespace and incomplete edits in the mirror.
-function highlight(line: string, index: number, language: Language) {
+function highlight(line: string, language: Language) {
+  if (!line) return '\u200b';
   const python = language === 'python';
   const key = (python ? /^(\s*)([\w.]+)(\s*=\s*)/ : /^(\s*)([\w.-]+)(\s*:\s*)/).exec(line);
   const rest = key ? line.slice(key[0].length) : line;
@@ -22,24 +23,49 @@ function highlight(line: string, index: number, language: Language) {
     : python && /^[A-Za-z_]\w*\.\w+$/.test(scalar) ? styles.section
     : styles.string;
   return (
-    <span key={index}>
-      {index > 0 && '\n'}
+    <>
       {key && <>{key[1]}<span className={python || scalar ? styles.key : styles.section}>{key[2]}</span>{key[3]}</>}
       {value && <span className={key ? tone : undefined}>{value}</span>}
       {start < rest.length && <span className={styles.comment}>{rest.slice(start)}</span>}
-    </span>
+    </>
   );
 }
 
-type EditorProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string; language: Language };
+interface EditorProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  value: string;
+  original: string;
+  language: Language;
+  error?: string;
+  onSave: () => void;
+  onEdit: (value: string) => void;
+}
 
-const HighlightedText = memo(function HighlightedText({ value, language }: Pick<EditorProps, 'value' | 'language'>) {
-  return <>{value.split('\n').map((line, index) => highlight(line, index, language))}{value.endsWith('\n') && '\u200b'}</>;
+const HighlightedText = memo(function HighlightedText({
+  value, original, language, error, active,
+}: Pick<EditorProps, 'value' | 'original' | 'language' | 'error'> & { active: number }) {
+  const lines = value.split('\n');
+  const saved = original.split('\n');
+  const errorLine = Number(error?.match(/\bline (\d+)/i)?.[1]);
+  // Inserting a line should leave the unchanged tail unmarked.
+  let end = lines.length;
+  let savedEnd = saved.length;
+  while (end && savedEnd && lines[end - 1] === saved[savedEnd - 1]) {
+    end--;
+    savedEnd--;
+  }
+  return <>{lines.map((line, i) => (
+    <span key={i} className={styles.line} data-line={i + 1} data-active={active === i}
+      data-modified={i < end && line !== saved[i]} data-error={i + 1 === errorLine}>
+      {highlight(line, language)}
+    </span>
+  ))}</>;
 });
 
-export function ConfigEditor({ value, language, ...props }: EditorProps) {
+export function ConfigEditor({ value, original, language, error, onSave, onEdit, ...props }: EditorProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const mirror = useRef<HTMLSpanElement>(null);
+  const escapeTab = useRef(false);
+  const [active, setActive] = useState(0);
 
   function syncScroll() {
     if (mirror.current && input.current) {
@@ -49,10 +75,38 @@ export function ConfigEditor({ value, language, ...props }: EditorProps) {
   }
   useLayoutEffect(syncScroll, [value]);
 
+  function handleKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (!event.repeat && value !== original) onSave();
+      return;
+    }
+    const navigate = escapeTab.current;
+    escapeTab.current = event.key === 'Escape';
+    // Escape then Tab moves forward, Shift+Tab moves back.
+    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    const field = event.currentTarget;
+    const before = value.slice(0, field.selectionStart);
+    const indent = before.slice(before.lastIndexOf('\n') + 1).match(/^\s*/)?.[0];
+    let insert: string;
+    if (event.key === 'Tab' && !navigate && field.selectionStart === field.selectionEnd) {
+      insert = language === 'yaml' ? '  ' : '    ';
+    } else if (event.key === 'Enter' && indent) insert = '\n' + indent;
+    else return;
+    event.preventDefault();
+    field.setRangeText(insert, field.selectionStart, field.selectionEnd, 'end');
+    onEdit(field.value);
+  }
+
   return (
     <span className={styles.editor}>
-      <span className={styles.mirror} ref={mirror} aria-hidden="true"><HighlightedText value={value} language={language} /></span>
-      <textarea {...props} ref={input} value={value} onScroll={syncScroll} />
+      <span className={styles.mirror} ref={mirror} aria-hidden="true">
+        <HighlightedText value={value} original={original} language={language} active={active} error={error} />
+      </span>
+      <textarea {...props} ref={input} value={value} onScroll={syncScroll} onKeyDown={handleKey}
+        onSelect={({ currentTarget }) => setActive(currentTarget.value.slice(0, currentTarget.selectionStart).split('\n').length - 1)}
+        onChange={event => onEdit(event.target.value)} />
     </span>
   );
 }

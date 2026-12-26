@@ -41,6 +41,12 @@ def test_commissioning_session_files_and_sequence(tmp_path):
         client.post("/api/session", json={"pin": "123456"})
         path = base + "/soft-limits/core"
         doc = client.get(path).json()
+        draft = doc["content"].replace("motor_velocity_limit_tps: 70.0", "motor_velocity_limit_tps: 75.0")
+        preview = client.post(path + "/preview", json={"content": draft})
+        assert preview.status_code == 200
+        assert preview.json()["max_percent"] == 250
+        assert client.post(path + "/preview", json={"content": "["}).status_code == 422
+        assert client.get(path).json() == doc
         body = {"revision": doc["revision"], "content": doc["content"] + "\n"}
         assert client.put(path, json=body).status_code == 200
         assert client.put(path, json=body).status_code == 409

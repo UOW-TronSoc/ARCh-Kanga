@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('renders the Rover workspace in the default safe mock state', async ({ page }) => {
   await page.goto('/rover');
-  await expect(page.getByRole('heading', { name: 'Kanga' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kanga' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Release drivestop/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Main view: Rover model' })).toBeVisible();
   await expect(page.getByLabel('Mock scenario')).toHaveCount(0);

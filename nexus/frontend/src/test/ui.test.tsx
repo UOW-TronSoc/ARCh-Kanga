@@ -73,6 +73,10 @@ describe('Kanga operator shell', () => {
     expect(systems).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('group', { name: 'Systems tools' })).not.toBeInTheDocument();
 
+    await user.hover(systems);
+    expect(screen.getByRole('link', { name: 'Logs' })).toBeVisible();
+    await user.unhover(systems);
+    expect(systems).toHaveAttribute('aria-expanded', 'false');
     await user.click(systems);
     expect(screen.getByRole('heading', { name: 'Launch manager' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('href', '/systems/logs');
@@ -261,7 +265,7 @@ describe('Kanga operator shell', () => {
         </MemoryRouter>
       </AppProviders>,
     );
-    expect(screen.getByText('WHS offline')).toBeVisible();
+    expect(screen.getByText('OFFLINE')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Assert stop' })).toHaveTextContent('Unknown');
 
     act(() => {
@@ -275,7 +279,7 @@ describe('Kanga operator shell', () => {
         drivestop: false,
       });
     });
-    expect(screen.getByText('WHS online')).toBeVisible();
+    expect(screen.getByText('ONLINE')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Assert stop' })).toHaveTextContent('Released');
     expect(liveService.getSnapshot().safety.drivestop).toBe(false);
 

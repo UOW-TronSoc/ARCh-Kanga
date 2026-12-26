@@ -13,17 +13,17 @@ import styles from './OperatorShell.module.css';
 const ROVER_PATH = '/rover';
 
 function BatteryMark({ percentage }: { percentage: number | null }) {
-  const known = percentage != null && Number.isFinite(percentage);
-  const value = known ? Math.max(0, Math.min(100, percentage)) : 0;
-  const tone = !known ? styles.batteryUnknown : value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : styles.batteryOk;
+  if (percentage == null || !Number.isFinite(percentage)) return null;
+  const value = Math.max(0, Math.min(100, percentage));
+  const tone = value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : '';
   return (
-    <span className={`${styles.battery} ${tone}`} title="Battery" role="img" aria-label={known ? `Battery ${Math.round(value)} percent` : 'Battery unknown'}>
+    <span className={`${styles.battery} ${tone}`} title="Battery" role="img" aria-label={`Battery ${Math.round(value)} percent`}>
       <svg viewBox="0 0 48 22" aria-hidden="true">
         <rect className={styles.batteryFill} x="2.2" y="2.2" width={Math.max(0, 37.6 * value / 100)} height="17.6" rx="1.4" />
         <rect x="1" y="1" width="40" height="20" rx="3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="M43 7.2h2.2a1.4 1.4 0 0 1 1.4 1.4v4.8a1.4 1.4 0 0 1-1.4 1.4H43" fill="none" stroke="currentColor" strokeWidth="1.6" />
       </svg>
-      <span>{known ? Math.round(value) : '—'}</span>
+      <span>{Math.round(value)}</span>
     </span>
   );
 }
@@ -47,11 +47,11 @@ export function OperatorShell() {
   const systemsTool = systemsTools.find(({ path }) => matchPath(path, pathname));
   const pageName = systemsTool?.label ?? (onSystems ? 'Systems' : navItems.find(({ to }) => to === pathname)?.label ?? 'Rover');
   const onCommissioning = systemsTool?.path === COMMISSIONING_PATH;
-  const [navigation, setNavigation] = useState<'closed' | 'main' | 'systems'>('closed');
+  const [navigation, setNavigation] = useState<'closed' | 'main' | 'hover' | 'systems'>('closed');
   const menuButton = useRef<HTMLButtonElement>(null);
   const systemsButton = useRef<HTMLButtonElement>(null);
   const navOpen = navigation !== 'closed';
-  const systemsOpen = navigation === 'systems';
+  const systemsOpen = navigation === 'systems' || navigation === 'hover';
   useEffect(() => {
     setNavigation('closed');
   }, [pathname]);
@@ -87,7 +87,7 @@ export function OperatorShell() {
                 >
                   {connection.phase === 'connected' ? <Wifi size={18} strokeWidth={1.8} /> : connection.phase === 'disconnected' ? <WifiOff size={18} strokeWidth={1.8} /> : <WifiLow size={18} strokeWidth={1.8} />}
                 </span>
-                <span className={styles.ping} title="Ping">{connection.latencyMs == null ? '—' : `${Math.round(connection.latencyMs)}ms`}</span>
+                {connection.latencyMs != null && <span className={styles.ping} title="Ping">{Math.round(connection.latencyMs)}ms</span>}
               </div>
               <div className={styles.team}>UOW <b>TRONSOC</b></div>
             </div>
@@ -105,23 +105,32 @@ export function OperatorShell() {
                   <Icon size={20} strokeWidth={1.8} /><span>{label}</span>
                 </NavLink>
               ))}
-              <button ref={systemsButton} type="button" aria-expanded={systemsOpen} aria-controls="systems-menu"
-                className={`${styles.navItem} ${styles.systemsButton} ${onSystems || systemsOpen ? styles.active : ''}`}
-                onClick={() => setNavigation(systemsOpen ? 'main' : 'systems')}>
-                <Cpu size={20} strokeWidth={1.8} aria-hidden="true" />
-                <span>Systems</span>
-                <ChevronRight size={11} className={styles.chevron} aria-hidden="true" />
-              </button>
-              <div id="systems-menu" className={styles.systemsMenu} role="group" aria-label="Systems tools" hidden={!systemsOpen}>
-                {systemsTools.map(({ path, label, icon: Icon }) => (
-                  <NavLink key={path} to={path} end className={styles.systemsItem} onClick={() => {
-                    setNavigation('closed');
-                    menuButton.current?.focus();
-                  }}>
-                    <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
-                    {label}
-                  </NavLink>
-                ))}
+              <div
+                onPointerEnter={event => {
+                  if (event.pointerType === 'mouse' && !systemsOpen) setNavigation('hover');
+                }}
+                onPointerLeave={event => {
+                  if (navigation === 'hover' && !event.currentTarget.contains(document.activeElement)) setNavigation('main');
+                }}
+              >
+                <button ref={systemsButton} type="button" aria-expanded={systemsOpen} aria-controls="systems-menu"
+                  className={`${styles.navItem} ${styles.systemsButton} ${onSystems || systemsOpen ? styles.active : ''}`}
+                  onClick={() => setNavigation(navigation === 'systems' ? 'main' : 'systems')}>
+                  <Cpu size={20} strokeWidth={1.8} aria-hidden="true" />
+                  <span>Systems</span>
+                  <ChevronRight size={11} className={styles.chevron} aria-hidden="true" />
+                </button>
+                <div id="systems-menu" className={styles.systemsMenu} role="group" aria-label="Systems tools" hidden={!systemsOpen}>
+                  {systemsTools.map(({ path, label, icon: Icon }) => (
+                    <NavLink key={path} to={path} end className={styles.systemsItem} onClick={() => {
+                      setNavigation('closed');
+                      menuButton.current?.focus();
+                    }}>
+                      <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
+                      {label}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
             </nav>
           )}

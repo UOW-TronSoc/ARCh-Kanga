@@ -53,10 +53,9 @@ export function DriveControlPanel() {
   const feedbackReady = safety.whsOnline && safety.drivestop === false && safety.closedLoop !== null;
   const modeAllowed = holder && safety.whsOnline && safety.closedLoop !== null;
   return (
-    <details className={`${styles.card} ${control?.role === 'holder' ? styles.holding : ''}`} open>
+    <details className={styles.card} open>
       <summary aria-label="Drive command controls">
-        <div><ShieldAlert size={16} /><span><b>Drive</b><small>Operator control</small></span></div>
-        <span className={styles.link}><i className={safety.whsOnline ? styles.online : styles.danger} />WHS {safety.whsOnline ? 'online' : 'offline'}</span>
+        <div><ShieldAlert size={16} /><b>Drive</b></div>
         <ChevronDown size={16} />
       </summary>
 

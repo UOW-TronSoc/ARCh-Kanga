@@ -22,10 +22,13 @@ from .commissioning_jobs import CommissioningManager
 from .pin_auth import is_pin_configured
 
 
-class ConfigWriteBody(BaseModel):
+class ConfigDraft(BaseModel):
+    content: str = Field(description="complete replacement file content")
+
+
+class ConfigWriteBody(ConfigDraft):
     """Raw editor content plus the revision originally loaded by the browser."""
 
-    content: str = Field(description="complete replacement file content")
     revision: str = Field(description="SHA-256 revision returned by the last GET")
 
 
@@ -128,6 +131,13 @@ def create_commissioning_router(
     def get_soft_limits(subsystem: str) -> dict:
         try:
             return manager.read_soft_limits(subsystem)
+        except CommissioningError as exc:
+            raise_commissioning_http(exc)
+
+    @router.post("/soft-limits/{subsystem}/preview")
+    def preview_soft_limits(subsystem: str, body: ConfigDraft) -> dict:
+        try:
+            return manager.preview_soft_limits(subsystem, body.content)
         except CommissioningError as exc:
             raise_commissioning_http(exc)
 

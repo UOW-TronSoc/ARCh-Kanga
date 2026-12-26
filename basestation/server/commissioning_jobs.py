@@ -126,6 +126,9 @@ class CommissioningManager:
     def read_soft_limits(self, subsystem_id: str) -> dict:
         return self.config_store.read_soft_limits(subsystem_id)
 
+    def preview_soft_limits(self, subsystem_id: str, content: str) -> dict:
+        return self.config_store.read_soft_limits(subsystem_id, draft=content)["core_info"]
+
     def write_soft_limits(
         self,
         subsystem_id: str,

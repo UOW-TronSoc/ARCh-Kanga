@@ -64,6 +64,17 @@ describe('LiveTelemetryService', () => {
     expect(live.getSnapshot().rover.battery.percentage).toBeNull();
   });
 
+  it('clears missing or disconnected IMU angles without losing the rest of the snapshot', () => {
+    const live = start();
+    telemetry().server(message({ rollDeg: -5.1, pitchDeg: 0 }));
+    expect(live.getSnapshot().rover.body).toMatchObject({ rollDeg: -5.1, pitchDeg: 0 });
+    telemetry().server(message({ sequence: 2 }));
+    expect(live.getSnapshot().rover.body).toMatchObject({ rollDeg: null, pitchDeg: null });
+    telemetry().server(message({ sequence: 3, rollDeg: 1, pitchDeg: 2 }));
+    telemetry().close();
+    expect(live.getSnapshot().rover.body).toMatchObject({ rollDeg: null, pitchDeg: null });
+  });
+
   it('keeps an unchanged value current and marks publisher loss stale', () => {
     const live = start();
     telemetry().server(message({ sequence: 2, drivestop: false }));

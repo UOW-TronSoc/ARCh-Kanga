@@ -147,21 +147,15 @@ ros2 launch kanga_core_bringup core_drive.launch.py
 ros2 service call /core/drive_manager/set_closed_loop std_srvs/srv/SetBool "{data: true}"
 ```
 
-The bringup selects one versioned physical profile and one editable operating
-limit config, then passes the same validated effective values to controller,
-drive, feedback, and commissioning:
+Core 2027 uses `kanga_core_description/config/drivetrains/core.yaml` for
+geometry, capabilities and motor limits. Launch it with
 
 ```bash
-ros2 launch kanga_core_bringup core_drive.launch.py \
-  core_model:=core_2027 \
-  motor_limits:=core_2027
+ros2 launch kanga_core_bringup core_drive.launch.py core_model:=core_2027
 ```
 
-Add/select a new profile in `kanga_core_description` when the physical
-drivetrain changes; do not duplicate its dimensions, reduction, or motor TPS
-hard limits in consumer YAML files. Lower normal operating limits in
-`kanga_core_description/config/motor_limits/core_2027.yaml`, then rebuild/relaunch
-the core stack. Recommission affected motors when their saved ODrive limits
+After editing, relaunch Core. Rebuild first for a copied install.
+Recommission affected motors when their saved ODrive limits
 must also change.
 
 ---

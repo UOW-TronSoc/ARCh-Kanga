@@ -1,4 +1,7 @@
 import asyncio
+import math
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -68,6 +71,26 @@ def test_one_observation_is_sent_to_every_browser():
         assert hub.client_count == 1
 
     asyncio.run(scenario())
+
+
+def test_imu_angles_in_degrees_expire_and_reject_invalid_orientation():
+    hub = TelemetryHub(DrivestopStore())
+    assert hub.snapshot().rollDeg is None
+    q = SimpleNamespace(x=1, y=0, z=0, w=1)
+    imu = SimpleNamespace(orientation=q, orientation_covariance=[0] * 9)
+    with patch("nexus_server.telemetry.time.monotonic", return_value=5) as clock:
+        hub.observe_imu(imu)
+        assert math.isclose(hub.snapshot().rollDeg, 90)
+        assert hub.snapshot().pitchDeg == 0
+        q.x, q.y = 0, -1
+        hub.observe_imu(imu)
+        assert math.isclose(hub.snapshot().pitchDeg, -90, abs_tol=1e-5)
+        clock.return_value = 7
+        assert hub.snapshot().pitchDeg is None
+        for q.w, q.y, imu.orientation_covariance[0] in [(1, 0, -1), (0, 0, 0), (1, math.nan, 0)]:
+            hub.observe_imu(imu)
+            assert hub.snapshot().rollDeg is None
+            assert hub.snapshot().pitchDeg is None
 
 
 def test_wheel_samples_go_stale_without_stopping_the_rest_of_telemetry():

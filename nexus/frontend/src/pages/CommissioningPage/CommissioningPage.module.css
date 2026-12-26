@@ -1,17 +1,18 @@
-.page, .side, .body { display: grid; gap: .85rem; align-content: start; min-width: 0; }
+.side, .body { display: grid; gap: .85rem; align-content: start; min-width: 0; }
+.page, .configuration, .configuration .body { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
 .page { gap: 1rem; }
 .selection, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .selection { gap: 1rem; align-items: end; }
 .selection label { display: grid; gap: .35rem; font-weight: 650; }
 .selection select { min-width: 9rem; padding: .55rem; background: var(--surface-raised); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: var(--radius-md); font: inherit; }
-.selection span, .meta, .body p, .page code, .progress small { color: var(--text-secondary); font-size: .82rem; line-height: 1.5; }
-.columns { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30vw, 28rem); align-items: start; }
+.meta, .body p, .page code, .progress small { color: var(--text-secondary); font-size: .82rem; line-height: 1.5; }
+.columns { flex: 1 0 auto; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30vw, 28rem); }
 .body { padding: 1rem; }
 .body h3 { font-size: 1rem; }
 .tabs button { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-strong); padding: .5rem .7rem; font: inherit; border-radius: var(--radius-md); cursor: pointer; }
 .tabs button[aria-pressed=true] { background: var(--navy); color: white; border-color: var(--success); }
-.file { display: grid; gap: .5rem; font: .8rem var(--font-mono); color: var(--text-secondary); }
-.file textarea { resize: vertical; min-height: 14rem; height: clamp(17rem, 40vh, 32rem); width: 100%; background: var(--background); border: 1px solid var(--border-strong); color: var(--text-primary); border-radius: var(--radius-md); padding: .75rem; font: .83rem/1.6 var(--font-mono); tab-size: 4; }
+.file { flex: 1 0 auto; display: grid; grid-template-rows: auto 1fr; gap: .5rem; font: .8rem var(--font-mono); color: var(--text-secondary); }
+.file textarea, .mirror { resize: none; min-height: 14rem; height: 100%; width: 100%; background: var(--background); border: 1px solid var(--border-strong); color: var(--text-primary); border-radius: var(--radius-md); padding: .75rem; font: .83rem/1.6 var(--font-mono); tab-size: 4; }
 .page :focus-visible { outline: 2px solid var(--success); outline-offset: 2px; }
 .actions button, .tabs button, .selection { font-size: .86rem; }
 .body hr { width: 100%; border: 0; border-top: 1px solid var(--border-subtle); }
@@ -20,6 +21,88 @@
 .progress li { display: flex; align-items: baseline; justify-content: space-between; padding: .5rem 0; gap: .5rem; border-bottom: 1px solid var(--border-subtle); }
 .progress small { display: block; overflow-wrap: anywhere; }
 .progress li > span { font-size: .78rem; }
-@media (max-width: 48rem) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 48.01rem) {
+  .side { contain: size; overflow-y: auto; }
+}
+@media (max-width: 48rem) {
+  .page, .columns { flex: 1 0 0; min-height: 0; }
+  .columns { display: flex; flex-direction: column; }
+  .configuration { flex: 0 0 100%; }
+}
 .body :where(h3, p, hr, ul) { margin: 0; }
 .body .error { margin: 0; }
+
+
+/* Use identical wrapping and scrollbar widths for the text and colour layers. */
+.editor { resize: vertical; overflow: hidden; min-height: 14rem; display: block; position: relative; min-width: 0; background: var(--background); border-radius: var(--radius-md); }
+.editor textarea, .editor .mirror {
+  padding-left: 6.5ch;
+  display: block;
+  overflow-y: scroll;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  background: transparent;
+  font-variant-ligatures: none;
+  margin: 0;
+}
+.editor .mirror {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  resize: none;
+  border-color: transparent;
+  pointer-events: none;
+  user-select: none;
+  scrollbar-color: transparent transparent;
+}
+.editor textarea { position: relative; color: transparent; caret-color: var(--text-primary); }
+.editor:focus-within { outline: 2px solid var(--success); outline-offset: 2px; }
+.editor textarea::selection { background: rgb(75 126 255 / .38); color: transparent; }
+.section { color: #e1e7ff; }
+.key { color: #8acbff; }
+.number { color: #ffc578; }
+.boolean { color: #ff9eaa; }
+.string { color: #ffe2aa; }
+.comment { color: #969da8; }
+@media (forced-colors: active) {
+  .editor .mirror { display: none; }
+  .editor textarea { color: CanvasText; }
+}
+
+.restart {
+  --tone: #ffca74;
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding: .65rem .8rem;
+  background: rgb(255 172 47 / .09);
+  border: 1px solid rgb(255 182 66 / .36);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius-md);
+  font-size: .82rem;
+  color: var(--tone);
+}
+.restart > svg { flex: none; }
+.restart div { flex: 1; display: grid; gap: .2rem; }
+.restart span { color: var(--text-secondary); line-height: 1.4; }
+.restart a { color: inherit; font-weight: 650; text-underline-offset: .2rem; }
+.restart button { display: grid; padding: .4rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; }
+.restart button:hover { background: rgb(255 255 255 / .1); }
+@media (max-width: 38rem) {
+  .restart { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; }
+  .restart a { grid-column: 2; }
+  .restart button { grid-column: 3; grid-row: 1; }
+}
+
+.line { display: block; position: relative; }
+.line::before {
+  content: attr(data-line);
+  position: absolute;
+  right: calc(100% + 2.5ch);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.editor:focus-within .line[data-active="true"] { background: rgb(255 255 255 / .055); }
+.line[data-modified="true"]::before { color: #ffc578; }
+.editor .line[data-error="true"] { background: rgb(237 10 0 / .16); }
+.line[data-error="true"]::before { color: #ffaba5; }

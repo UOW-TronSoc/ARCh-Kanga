@@ -1,3 +1,4 @@
+# Legacy Core 2026 only. Core 2027 uses suspension and imu in drivetrains/core.yaml.
 /core/core_can_bridge:
   ros__parameters:
     # Frame names are set from launch arguments, not here, so that this node

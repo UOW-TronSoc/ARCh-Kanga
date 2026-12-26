@@ -1,3 +1,4 @@
+import type { PropsWithChildren } from 'react';
 import { PanelLayoutView } from '../../features/panels/PanelLayoutView';
 import { roverLayout } from '../../features/panels/layouts';
 import { TelemetryRail } from '../../features/telemetry/TelemetryRail';
@@ -5,7 +6,7 @@ import styles from './RoverPage.module.css';
 
 const MAIN_SLOT = 'main';
 
-export function RoverPage() {
+export function RoverPage({ children }: PropsWithChildren) {
   return (
     <div className={styles.page}>
       <div className={styles.workspace}>
@@ -16,8 +17,10 @@ export function RoverPage() {
           sizeFor={(slot) => (slot.id === MAIN_SLOT ? 'main' : 'inset')}
           slotClassName={(slot) => (slot.id === MAIN_SLOT ? styles.mainView : styles.insetView)}
         />
-        <div className={styles.title}><span>ROVER / CORE</span><h1>Kanga</h1></div>
-        <div className={styles.telemetry}><TelemetryRail /></div>
+        <div className={styles.sidebar}>
+          <TelemetryRail />
+          {children}
+        </div>
       </div>
     </div>
   );

@@ -73,6 +73,10 @@ describe('Kanga operator shell', () => {
     expect(systems).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('group', { name: 'Systems tools' })).not.toBeInTheDocument();
 
+    await user.hover(systems);
+    expect(screen.getByRole('link', { name: 'Logs' })).toBeVisible();
+    await user.unhover(systems);
+    expect(systems).toHaveAttribute('aria-expanded', 'false');
     await user.click(systems);
     expect(screen.getByRole('heading', { name: 'Launch manager' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('href', '/systems/logs');
@@ -80,7 +84,7 @@ describe('Kanga operator shell', () => {
     expect(screen.queryByRole('link', { name: 'Terminal' })).not.toBeInTheDocument();
 
     await user.tab();
-    expect(screen.getByRole('link', { name: 'Logs' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Commissioning' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(systems).toHaveFocus();
     expect(systems).toHaveAttribute('aria-expanded', 'false');
@@ -200,7 +204,7 @@ describe('Kanga operator shell', () => {
     expect(screen.getAllByText(fixture === 'stale' ? 'stale' : 'unavailable').at(-1)).toBeVisible();
   });
 
-  it('cancels a release without sending it', async () => {
+  it('confirms release inline and asserts drivestop immediately', async () => {
     const service = new MockAppDataService({
       ...initialAppSnapshot,
       control: { role: 'holder', notice: null, error: null },
@@ -217,11 +221,20 @@ describe('Kanga operator shell', () => {
         </MemoryRouter>
       </AppProviders>,
     );
-    await userEvent.click(screen.getByRole('button', { name: /Release drivestop/ }));
-    expect(screen.getByRole('dialog', { name: 'Release drivestop?' })).toBeVisible();
+    const button = screen.getByRole('button', { name: /Release drivestop/ });
+    await userEvent.click(button);
+    expect(screen.getByRole('group', { name: 'Release drivestop?' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(button);
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    expect(screen.queryByRole('button', { name: 'Release' })).toBeNull();
     expect(release).not.toHaveBeenCalled();
-    expect(screen.queryByRole('dialog', { name: 'Release drivestop?' })).not.toBeInTheDocument();
+
+    await userEvent.click(button);
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
+    expect(release).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Assert stop' }));
+    expect(screen.getByRole('button', { name: 'Release drivestop' })).toBeEnabled();
   });
 
   it('does not render a scenario selector', () => {
@@ -252,7 +265,13 @@ describe('Kanga operator shell', () => {
         </MemoryRouter>
       </AppProviders>,
     );
-    expect(screen.getByText('WHS offline')).toBeVisible();
+    expect(screen.getByText('OFFLINE')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Battery unknown' })).toBeVisible();
+    expect(screen.getByTitle('Ping')).toHaveTextContent('—');
+    for (const label of ['Battery', 'Current draw', 'Latency', 'Telemetry', 'Ground speed', 'Yaw rate', 'Roll', 'Pitch']) {
+      expect(screen.getByText(label).nextElementSibling).toHaveTextContent('—');
+    }
+    expect(screen.queryByText(/^yaw$/i)).toBeNull();
     expect(screen.getByRole('button', { name: 'Assert stop' })).toHaveTextContent('Unknown');
 
     act(() => {
@@ -266,7 +285,7 @@ describe('Kanga operator shell', () => {
         drivestop: false,
       });
     });
-    expect(screen.getByText('WHS online')).toBeVisible();
+    expect(screen.getByText('ONLINE')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Assert stop' })).toHaveTextContent('Released');
     expect(liveService.getSnapshot().safety.drivestop).toBe(false);
 

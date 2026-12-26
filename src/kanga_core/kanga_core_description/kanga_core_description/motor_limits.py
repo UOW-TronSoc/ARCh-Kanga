@@ -1,15 +1,4 @@
-"""Load editable motor limits without changing the physical drivetrain profile.
-
-The drivetrain profile describes fixed hardware geometry and capability.  The
-operator-facing motor-limit file is deliberately separate: it may lower the
-velocity and acceleration used by the controller, drive clamp, and ODrive
-commissioning, but it may never raise either value above the selected physical
-profile.
-
-This module is the single validation boundary for those editable values.  All
-physical consumers should use ``load_effective_drivetrain_configuration`` so
-they receive the same checked parameter dictionary.
-"""
+"""Read Core operating settings or the legacy split profile and limits."""
 
 from __future__ import annotations
 
@@ -37,7 +26,7 @@ class MotorLimitsError(ValueError):
 
 @dataclass(frozen=True)
 class MotorLimits:
-    """Validated operating values and their immutable hardware ceilings."""
+    """Operating values and the applicable profile maxima."""
 
     source_path: Path
     normal_motor_velocity_limit_tps: float
@@ -49,12 +38,7 @@ class MotorLimits:
 
 @dataclass(frozen=True)
 class EffectiveDrivetrainConfiguration:
-    """Physical profile plus the validated operating values used at launch.
-
-    ``parameters`` is a copy of the profile parameter dictionary.  Only the
-    editable motor limits and their derived wheel-joint limits differ from
-    the immutable physical profile.
-    """
+    """Shared launch parameters and motor settings for the selected model."""
 
     profile: DrivetrainProfile
     motor_limits: MotorLimits
@@ -153,27 +137,67 @@ def load_effective_drivetrain_configuration(
 ) -> EffectiveDrivetrainConfiguration:
     """Return one validated parameter set for physical runtime consumers."""
     profile = load_drivetrain_profile(profile_reference)
+    if profile.profile_id == "core":
+        if motor_limits_reference and Path(motor_limits_reference).resolve() != profile.source_path.resolve():
+            raise MotorLimitsError("Core 2027 uses core.yaml; remove the separate motor_limits override")
+        p = profile.parameters
+        limits = MotorLimits(
+            source_path=profile.source_path,
+            normal_motor_velocity_limit_tps=p[_NORMAL_FIELD],
+            motor_velocity_limit_tps=p[_VELOCITY_FIELD],
+            motor_acceleration_limit_tps_s=p[_ACCELERATION_FIELD],
+            hard_motor_velocity_limit_tps=p[_VELOCITY_FIELD],
+            hard_motor_acceleration_limit_tps_s=p[_ACCELERATION_FIELD],
+        )
+        return EffectiveDrivetrainConfiguration(profile, limits, dict(p))
+
     if not motor_limits_reference:
         from .core_model import resolve_model
         motor_limits_reference = resolve_model(drivetrain_profile=profile.profile_id)["motor_limits"]
     motor_limits = load_motor_limits(motor_limits_reference, profile)
 
-    # Copy before applying editable values.  The original profile object stays
-    # unchanged and remains useful as the source of immutable hard maxima.
-    parameters = dict(profile.parameters)
-    parameters[_VELOCITY_FIELD] = motor_limits.motor_velocity_limit_tps
-    parameters[_ACCELERATION_FIELD] = motor_limits.motor_acceleration_limit_tps_s
-
-    gear_ratio = float(parameters["motor_revolutions_per_wheel_revolution"])
-    parameters["max_wheel_joint_velocity_rad_s"] = (
-        motor_limits.motor_velocity_limit_tps * 2.0 * math.pi / gear_ratio
+    parameters = effective_parameters(
+        profile, motor_limits.motor_velocity_limit_tps, motor_limits.motor_acceleration_limit_tps_s
     )
-    parameters["max_wheel_joint_acceleration_rad_s2"] = (
-        motor_limits.motor_acceleration_limit_tps_s * 2.0 * math.pi / gear_ratio
-    )
-
     return EffectiveDrivetrainConfiguration(
         profile=profile,
         motor_limits=motor_limits,
         parameters=parameters,
     )
+
+
+def effective_parameters(profile: DrivetrainProfile, velocity: float, acceleration: float) -> dict[str, Any]:
+    """Apply validated motor limits to a copy of the hardware parameters."""
+    # Copy before applying editable values.  The original profile object stays
+    # unchanged and remains useful as the source of immutable hard maxima.
+    parameters = dict(profile.parameters)
+    parameters[_VELOCITY_FIELD] = velocity
+    parameters[_ACCELERATION_FIELD] = acceleration
+
+    gear_ratio = float(parameters["motor_revolutions_per_wheel_revolution"])
+    parameters["max_wheel_joint_velocity_rad_s"] = (
+        velocity * 2.0 * math.pi / gear_ratio
+    )
+    parameters["max_wheel_joint_acceleration_rad_s2"] = (
+        acceleration * 2.0 * math.pi / gear_ratio
+    )
+    return parameters
+
+
+def grouser_speed_estimates(parameters):
+    """Project the no-slip rim speed along the assumed grouser normal.
+
+    Zero degrees means a bar across the direction of travel. These geometric
+    components do not model slip and must never be used to scale commands.
+    """
+    angle = math.radians(parameters["grouser_angle_deg"])
+    speed = parameters["max_wheel_joint_velocity_rad_s"] * parameters["effective_wheel_radius_m"]
+    return speed, speed * math.cos(angle), speed * math.sin(angle)
+
+
+def command_limits(parameters):
+    """Pure-axis saturation thresholds from kanga_core_controller/kinematics.cpp."""
+    angle = math.radians(parameters["grouser_angle_deg"])
+    speed = parameters["max_wheel_joint_velocity_rad_s"] * parameters["effective_wheel_radius_m"]
+    lever = parameters["half_length"] + parameters["half_width"]
+    return speed / math.tan(angle), speed, speed * math.cos(angle) / lever

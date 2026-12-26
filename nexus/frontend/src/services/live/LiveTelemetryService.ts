@@ -18,6 +18,8 @@ interface TelemetryMessage {
   drivestop: boolean | null;
   closedLoop?: boolean | null;
   closedLoopAvailable?: boolean;
+  rollDeg?: number | null;
+  pitchDeg?: number | null;
   wheels?: { name: string; velocity: number }[];
   wheelsFreshness?: 'fresh' | 'stale' | 'unavailable';
 }
@@ -207,6 +209,11 @@ export class LiveTelemetryService implements AppDataService {
           ...this.snapshot.rover,
           sequence: message.sequence,
           serverTimestamp: message.serverTimestamp,
+          body: {
+            ...this.snapshot.rover.body,
+            rollDeg: message.rollDeg ?? null,
+            pitchDeg: message.pitchDeg ?? null,
+          },
           wheels: message.wheelsFreshness === 'fresh' || message.wheelsFreshness === 'stale'
             ? (message.wheels ?? []).map((wheel) => ({
               name: wheel.name,
@@ -227,6 +234,10 @@ export class LiveTelemetryService implements AppDataService {
       this.snapshot = {
         ...this.snapshot,
         drive: { ...this.snapshot.drive, inputArmed: false },
+        rover: {
+          ...this.snapshot.rover,
+          body: { ...this.snapshot.rover.body, rollDeg: null, pitchDeg: null },
+        },
         connection: { ...this.snapshot.connection, phase: 'reconnecting', stale: true },
       };
       if (wasArmed) this.sendControl({ type: 'disarm' });
@@ -258,6 +269,8 @@ function parseMessage(raw: string): TelemetryMessage | null {
       drivestop: parsed.drivestop ?? null,
       closedLoop: parsed.closedLoop ?? null,
       closedLoopAvailable: parsed.closedLoopAvailable === true,
+      rollDeg: Number.isFinite(parsed.rollDeg) ? parsed.rollDeg : null,
+      pitchDeg: Number.isFinite(parsed.pitchDeg) ? parsed.pitchDeg : null,
       wheels: parsed.wheels ?? [],
       wheelsFreshness: parsed.wheelsFreshness === 'fresh' || parsed.wheelsFreshness === 'stale'
         ? parsed.wheelsFreshness

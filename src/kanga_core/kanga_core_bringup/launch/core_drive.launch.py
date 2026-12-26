@@ -64,7 +64,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "motor_limits",
                 default_value=DEFAULT_MOTOR_LIMITS,
-                description="Core operating-limit config id or YAML path",
+                description="Legacy Core 2026 motor-limit override",
             ),
             OpaqueFunction(function=select_launch_model),
             drive,

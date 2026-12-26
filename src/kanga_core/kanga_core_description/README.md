@@ -31,7 +31,7 @@ On a symlink install, restart Core and NEXUS after a change. For a copied
 install, rebuild the description package first. Run
 `ros2 run kanga_core_description inspect_drivetrain` to check the selection.
 An explicit launch argument applies to that launch only. Commissioning always
-edits the device default's operating limits.
+edits the configuration for the device default.
 
 ### `core_2027` (default)
 
@@ -48,8 +48,8 @@ the same smooth barrel collision mesh with a 125 mm outer radius and a
 160 mm width. The angled grousers are visual only. Other links use primitive
 collisions.
 The 115 mm effective rolling radius belongs to the controller. The measured
-CAD axle spacing is 622.851 mm. The configured envelope and wheel diameter
-give a nominal 637 mm wheelbase for the controller.
+CAD axle spacing is 622.851 mm. The controller retains the nominal 617 mm
+wheelbase from the 867 mm envelope minus the 250 mm outside diameter.
 
 ```bash
 ros2 run kanga_core_description inspect_drivetrain
@@ -191,15 +191,14 @@ is intentionally excluded.
 
 ## Drivetrain profiles
 
-[`config/drivetrains/drivetrain_2027.yaml`](config/drivetrains/drivetrain_2027.yaml)
-is the current profile (`2027 drivetrain design`). It records measured inputs,
-not copies of consumer-specific derived values:
+[`config/drivetrains/core.yaml`](config/drivetrains/core.yaml)
+is the editable Core 2027 configuration. It includes
 
 - wheel diameter and width
-- overall wheel-envelope length and width
+- fixed wheelbase and gap between inner tyre faces
 - grouser angle and limited-holonomic hardware capability
 - motor revolutions per wheel revolution
-- maximum motor velocity and acceleration capability in turns/s and turns/s²
+- normal and maximum motor speed and the acceleration ramp in turns/s and turns/s²
 - a deliberately high wheel-joint effort ceiling for simulation (not a
   measured drivetrain torque limit)
 - suspension linkage L1/L2/L3 dimensions and physical theta at beta = 0
@@ -212,39 +211,41 @@ position bounds. The loader produces one shared ROS-parameter dictionary used
 by controller, drive, wheel feedback, and suspension state. Each node declares
 and reads only the entries it needs.
 
-Ordinary new profile values are forwarded automatically: add the value to a
-group in the YAML, then declare it in whichever node needs it. The loader only
-needs editing when the new value itself must be calculated from other values.
+## Editing Core settings
 
-Select a profile once at core bringup:
+In NEXUS, open **Systems → Commissioning → Core settings**. Core 2027 uses
+`config/drivetrains/core.yaml` for geometry, suspension, capabilities and motor
+limits. **Restore defaults** stages `config/defaults/drivetrains/core.yaml`.
+The factory values are defaults, not independently verified hardware ratings.
 
-```bash
-ros2 launch kanga_core_bringup core_drive.launch.py \
-  drivetrain_profile:=drivetrain_2027
-```
+- `normal_motor_velocity_limit_tps` sets Nexus 100% speed (default 30 turns/s).
+- `motor_velocity_limit_tps` sets maximum speed including overdrive (70 turns/s).
+- `motor_acceleration_limit_tps_s` sets the motor ramp (80 turns/s²).
 
-Selection is a launch-time hardware choice, not a live tuning parameter. Add a
-new profile when the suspension/drivetrain changes; do not copy physical values
-into controller or drive YAML files.
+In `wheel_geometry`, `effective_rolling_radius_m` calibrates distance per
+wheel radian independently of `wheel_diameter_m`. The outside length is the
+fixed wheelbase plus the diameter including grouser tips. With fixed inner
+faces, track equals `inner_wheel_gap_m` plus one tyre width, and outside
+width equals the gap plus two tyre widths.
 
-## Editable motor limits
+The speed projections in `inspect_drivetrain` are invalid as predictions of
+ground speed. The pure-axis limits describe controller saturation only.
+See the [controller cleanup TODO](../kanga_core_controller/README.md).
 
-The 2027 operating limits live in
-[`config/motor_limits/core_2027.yaml`](config/motor_limits/core_2027.yaml).
-Commissioning restores the factory copy from `config/defaults/motor_limits/`.
+The Gazebo collision radius is configured separately.
 
-- `normal_motor_velocity_limit_tps` sets the Nexus 100% speed (30 TPS).
-  Only the wheel mapper exposes this value to Nexus. It leaves the S1
-  configuration and direct ROS velocity commands unchanged.
-- `motor_velocity_limit_tps` caps the drivetrain including overdrive (70 TPS).
-- `motor_acceleration_limit_tps_s` sets the motor ramp (80 TPS/s²).
+The `suspension` section uses millimetres and degrees. The loader converts
+`diff_bar_limit_deg` to radians and maps the linkage values to ROS parameter
+names. The encoder fields and the `imu` measurement variances configure the
+onboard CAN bridge. They do not change ESP32 firmware.
 
-All three values must be positive. Normal speed cannot exceed the operating
-velocity limit. The operating velocity and ramp cannot exceed the drivetrain
-profile ceilings. Older files without a normal speed use the lower of 30 TPS
-and the operating limit. Relaunch Core and re-arm Nexus after editing.
-Only the operating velocity and ramp are passed to the S1 configuration
-generator when saving or calibrating a motor.
+Use positive finite motor limits. Normal speed cannot exceed maximum speed.
+The editor validates the complete file before saving.
+Relaunch Core and re-arm drive input to apply saved settings.
+Writing motor settings to the ODrives is a separate commissioning operation.
+
+Core 2026 retains `config/drivetrains/drivetrain_2025.yaml` and its separate
+`config/motor_limits/core.yaml`. Only that model uses the legacy limit override.
 
 ## 2026 migration provenance
 

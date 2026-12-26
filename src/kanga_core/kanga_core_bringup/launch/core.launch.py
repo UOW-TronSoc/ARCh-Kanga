@@ -122,6 +122,7 @@ def generate_launch_description():
         "kanga_core_microcontroller",
         "core_can_bridge.launch.py",
         arguments={
+            "drivetrain_profile": drivetrain_profile,
             "launch_socketcan": "false",
             "body_pose_parent_frame": body_pose_parent_frame,
             "body_pose_child_frame": body_pose_child_frame,
@@ -165,7 +166,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "motor_limits",
                 default_value=DEFAULT_MOTOR_LIMITS,
-                description="Core operating-limit config id or YAML path",
+                description="Legacy Core 2026 motor-limit override",
             ),
             DeclareLaunchArgument(
                 "use_drive",

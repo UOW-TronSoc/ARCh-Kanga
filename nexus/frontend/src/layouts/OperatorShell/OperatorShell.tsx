@@ -15,7 +15,7 @@ const ROVER_PATH = '/rover';
 function BatteryMark({ percentage }: { percentage: number | null }) {
   const known = percentage != null && Number.isFinite(percentage);
   const value = known ? Math.max(0, Math.min(100, percentage)) : 0;
-  const tone = !known ? styles.batteryUnknown : value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : styles.batteryOk;
+  const tone = !known ? styles.batteryUnknown : value <= 20 ? styles.batteryLow : value <= 45 ? styles.batteryMid : '';
   return (
     <span className={`${styles.battery} ${tone}`} title="Battery" role="img" aria-label={known ? `Battery ${Math.round(value)} percent` : 'Battery unknown'}>
       <svg viewBox="0 0 48 22" aria-hidden="true">
@@ -47,11 +47,11 @@ export function OperatorShell() {
   const systemsTool = systemsTools.find(({ path }) => matchPath(path, pathname));
   const pageName = systemsTool?.label ?? (onSystems ? 'Systems' : navItems.find(({ to }) => to === pathname)?.label ?? 'Rover');
   const onCommissioning = systemsTool?.path === COMMISSIONING_PATH;
-  const [navigation, setNavigation] = useState<'closed' | 'main' | 'systems'>('closed');
+  const [navigation, setNavigation] = useState<'closed' | 'main' | 'hover' | 'systems'>('closed');
   const menuButton = useRef<HTMLButtonElement>(null);
   const systemsButton = useRef<HTMLButtonElement>(null);
   const navOpen = navigation !== 'closed';
-  const systemsOpen = navigation === 'systems';
+  const systemsOpen = navigation === 'systems' || navigation === 'hover';
   useEffect(() => {
     setNavigation('closed');
   }, [pathname]);
@@ -105,31 +105,39 @@ export function OperatorShell() {
                   <Icon size={20} strokeWidth={1.8} /><span>{label}</span>
                 </NavLink>
               ))}
-              <button ref={systemsButton} type="button" aria-expanded={systemsOpen} aria-controls="systems-menu"
-                className={`${styles.navItem} ${styles.systemsButton} ${onSystems || systemsOpen ? styles.active : ''}`}
-                onClick={() => setNavigation(systemsOpen ? 'main' : 'systems')}>
-                <Cpu size={20} strokeWidth={1.8} aria-hidden="true" />
-                <span>Systems</span>
-                <ChevronRight size={11} className={styles.chevron} aria-hidden="true" />
-              </button>
-              <div id="systems-menu" className={styles.systemsMenu} role="group" aria-label="Systems tools" hidden={!systemsOpen}>
-                {systemsTools.map(({ path, label, icon: Icon }) => (
-                  <NavLink key={path} to={path} end className={styles.systemsItem} onClick={() => {
-                    setNavigation('closed');
-                    menuButton.current?.focus();
-                  }}>
-                    <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
-                    {label}
-                  </NavLink>
-                ))}
+              <div
+                onPointerEnter={event => {
+                  if (event.pointerType === 'mouse' && !systemsOpen) setNavigation('hover');
+                }}
+                onPointerLeave={event => {
+                  if (navigation === 'hover' && !event.currentTarget.contains(document.activeElement)) setNavigation('main');
+                }}
+              >
+                <button ref={systemsButton} type="button" aria-expanded={systemsOpen} aria-controls="systems-menu"
+                  className={`${styles.navItem} ${styles.systemsButton} ${onSystems || systemsOpen ? styles.active : ''}`}
+                  onClick={() => setNavigation(navigation === 'systems' ? 'main' : 'systems')}>
+                  <Cpu size={20} strokeWidth={1.8} aria-hidden="true" />
+                  <span>Systems</span>
+                  <ChevronRight size={11} className={styles.chevron} aria-hidden="true" />
+                </button>
+                <div id="systems-menu" className={styles.systemsMenu} role="group" aria-label="Systems tools" hidden={!systemsOpen}>
+                  {systemsTools.map(({ path, label, icon: Icon }) => (
+                    <NavLink key={path} to={path} end className={styles.systemsItem} onClick={() => {
+                      setNavigation('closed');
+                      menuButton.current?.focus();
+                    }}>
+                      <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
+                      {label}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
             </nav>
           )}
 
-          {onRover && <DriveControlPanel />}
           <main className={styles.content}>
             {/* Kept mounted so the 3D renderer and camera feeds survive route changes. */}
-            <div className={styles.persistentPage} hidden={!onRover}><RoverPage /></div>
+            <div className={styles.persistentPage} hidden={!onRover}><RoverPage>{onRover && <DriveControlPanel />}</RoverPage></div>
             <Outlet />
           </main>
         </div>

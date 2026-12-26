@@ -1,12 +1,12 @@
 <?xml version="1.0" ?>
 <robot name="core_2027_sim" xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:arg name="drivetrain_profile" default="drivetrain_2027"/>
+  <xacro:arg name="drivetrain_profile" default="core"/>
   <xacro:arg name="surface_preset" default="loose_sand"/>
 
-  <xacro:unless value="${'$(arg drivetrain_profile)' == 'drivetrain_2027'}">
+  <xacro:unless value="${'$(arg drivetrain_profile)' == 'core'}">
     <xacro:property
       name="unsupported_drivetrain_profile"
-      value="${xacro.fatal('core_2027 simulation requires drivetrain_2027; got', '$(arg drivetrain_profile)')}"
+      value="${xacro.fatal('core_2027 simulation requires core; got', '$(arg drivetrain_profile)')}"
       lazy_eval="false"
     />
   </xacro:unless>
@@ -34,7 +34,7 @@
   <xacro:include filename="$(find kanga_core_description)/urdf/core_2027_macro.urdf.xacro"/>
   <xacro:core_2027 mesh_format="stl"
     drivetrain_profile="$(arg drivetrain_profile)"
-    diff_bar_limit_rad="${drivetrain.suspension_geometry.diff_bar_limit_rad}"
+    diff_bar_limit_rad="${drivetrain.suspension.diff_bar_limit_deg * pi / 180}"
     wheel_joint_effort_limit_nm="${drivetrain.drivetrain.wheel_joint_effort_limit_nm}"
     wheel_joint_velocity_limit_rad_s="${drivetrain.drivetrain.motor_velocity_limit_tps * 2.0 * pi / drivetrain.drivetrain.motor_revolutions_per_wheel_revolution}"
     wheel_joint_damping_nm_s_rad="${simulation.drive.wheel_bearing_damping_nm_s_rad}"

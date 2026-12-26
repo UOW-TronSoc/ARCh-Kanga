@@ -2,6 +2,8 @@ import { Activity, AlertTriangle, Battery, ChevronDown, Gauge } from 'lucide-rea
 import { useConnectionState, useRoverSnapshot, useSafetyState } from '../../hooks';
 import styles from './TelemetryRail.module.css';
 
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
+
 export function TelemetryRail() {
   const rover = useRoverSnapshot();
   const connection = useConnectionState();
@@ -10,6 +12,7 @@ export function TelemetryRail() {
     value != null && Number.isFinite(value) ? value.toFixed(digits) : '—'
   );
   const battery = rover.battery.percentage;
+  const updated = Date.parse(connection.lastUpdate ?? '');
 
   return (
     <aside className={styles.rail} aria-label="Rover telemetry">
@@ -21,13 +24,15 @@ export function TelemetryRail() {
         <div className={styles.systemContent}>
           <div className={styles.battery}>
             <span><Battery size={15} /> Battery</span>
-            <strong className={battery != null && battery <= 20 ? styles.bad : undefined}>{format(battery, 0)}{battery != null && <small>%</small>}</strong>
+            <strong className={battery != null && battery <= 20 ? styles.bad : undefined}>{format(battery, 0)}<small>%</small></strong>
           </div>
           <dl className={styles.readings}>
             <div><dt>Current draw</dt><dd>{format(rover.battery.currentDrawA)} <small>A</small></dd></div>
             <div><dt>WHS link</dt><dd className={safety.whsOnline ? styles.good : styles.bad}>{safety.whsOnline ? 'ONLINE' : 'OFFLINE'}</dd></div>
-            <div><dt>Telemetry</dt><dd className={connection.stale ? styles.warn : undefined}>{connection.lastUpdate ?? '—'}</dd></div>
-            <div><dt>Latency</dt><dd>{connection.latencyMs === null ? '—' : `${connection.latencyMs} ms`}</dd></div>
+            <div><dt>Telemetry</dt><dd title={connection.lastUpdate ?? undefined} className={connection.stale ? styles.warn : undefined}>
+              {Number.isFinite(updated) ? clock.format(updated) : connection.lastUpdate ?? '—'}
+            </dd></div>
+            <div><dt>Latency</dt><dd>{connection.latencyMs ?? '—'} <small>ms</small></dd></div>
           </dl>
         </div>
       </details>
@@ -36,7 +41,8 @@ export function TelemetryRail() {
         <dl className={styles.readings}>
           <div><dt>Ground speed</dt><dd>{format(rover.body.linearSpeedMps, 2)} <small>m/s</small></dd></div>
           <div><dt>Yaw rate</dt><dd>{format(rover.body.yawRateDegS)} <small>°/s</small></dd></div>
-          <div><dt>Body pitch</dt><dd>{format(rover.body.pitchDeg)} <small>°</small></dd></div>
+          <div><dt>Roll</dt><dd>{format(rover.body.rollDeg)}°</dd></div>
+          <div><dt>Pitch</dt><dd>{format(rover.body.pitchDeg)}°</dd></div>
         </dl>
       </details>
       <details className={styles.section}>

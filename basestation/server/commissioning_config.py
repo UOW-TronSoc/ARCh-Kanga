@@ -2,8 +2,8 @@
 Validated and atomic storage for browser-editable commissioning files.
 
 Motor files are treated as a small declarative assignment language. They are
-parsed with Python's AST but never executed by the server. Soft limits are
-parsed as YAML and checked against the unchanged drivetrain-profile ceilings.
+parsed with Python's AST but never executed by the server. Core 2027 edits the full
+profile. Legacy limits are still checked against their separate profile.
 """
 
 from __future__ import annotations
@@ -16,9 +16,15 @@ from pathlib import Path
 import stat
 import tempfile
 import threading
+import time
 from typing import Any
 
 import yaml
+
+try:
+    from kanga_core_description import drivetrain_profile, motor_limits
+except ModuleNotFoundError:
+    from src.kanga_core.kanga_core_description.kanga_core_description import drivetrain_profile, motor_limits
 
 from .commissioning_catalog import (
     CommissioningCatalog,
@@ -324,6 +330,56 @@ def _require_paths(
     return tuple(path for path in paths if path is not None)
 
 
+class _CoreLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        result = super().construct_mapping(node, deep)
+        if len(result) != len(node.value):
+            raise CommissioningValidationError("Duplicate Core configuration key")
+        return result
+
+
+def _parse_core(content: str, default_content: str, path: Path):
+    """Only expose the known Core fields to ROS and Xacro through the editor."""
+    _validate_content_size(content)
+    try:
+        raw = yaml.load(content, Loader=_CoreLoader)
+        template = yaml.safe_load(default_content)
+        if not isinstance(raw, dict) or raw.keys() != template.keys():
+            raise CommissioningValidationError("Core configuration must contain the original sections")
+        for section, expected in template.items():
+            group = raw[section]
+            if not isinstance(expected, dict):
+                if type(group) is not type(expected) or group != expected:
+                    raise CommissioningValidationError(f"{section} cannot be changed")
+                continue
+            if not isinstance(group, dict) or group.keys() != expected.keys():
+                raise CommissioningValidationError(f"Missing or unknown fields in {section}")
+        return drivetrain_profile.parse_drivetrain_profile(raw, path)
+    except (yaml.YAMLError, ValueError, ArithmeticError) as exc:
+        raise CommissioningValidationError(f"Invalid Core configuration: {exc}") from exc
+
+
+def _core_info(p: dict, values: dict[str, float]) -> dict:
+    forward, lateral, yaw = motor_limits.command_limits(p)
+    reference, projected_x, projected_y = motor_limits.grouser_speed_estimates(p)
+    fraction = values[NORMAL_SPEED] / values["motor_velocity_limit_tps"]
+    return {
+        "max_percent": round(100 / fraction),
+        "wheel_acceleration_rad_s2": p["max_wheel_joint_acceleration_rad_s2"],
+        "wheel_rpm": p["max_wheel_joint_velocity_rad_s"] * 30 / math.pi,
+        "wheelbase_mm": 2000 * p["half_length"],
+        "track_mm": 2000 * p["half_width"],
+        "overall_length_mm": 1000 * p["overall_wheel_envelope_length_m"],
+        "overall_width_mm": 1000 * p["overall_wheel_envelope_width_m"],
+        "perpendicular_m_s": reference,
+        "projected_forward_m_s": projected_x,
+        "projected_lateral_m_s": projected_y,
+        "forward_m_s": forward,
+        "lateral_m_s": lateral,
+        "yaw_rad_s": yaw,
+    }
+
+
 class CommissioningConfigStore:
     """Read and write only files resolved through CommissioningCatalog."""
 
@@ -386,7 +442,7 @@ class CommissioningConfigStore:
                 _read_text(default_path),
             )
 
-    def read_soft_limits(self, subsystem_id: str) -> dict:
+    def read_soft_limits(self, subsystem_id: str, *, draft: str | None = None) -> dict:
         subsystem = self.catalog.subsystem(subsystem_id)
         active_path, default_path, hard_profile = _require_paths(
             subsystem,
@@ -394,19 +450,8 @@ class CommissioningConfigStore:
             subsystem.default_soft_limits,
             subsystem.hard_profile,
         )
-        content = _read_text(active_path)
-        values, hard_maxima, profile_id = self._validate_soft_limits(
-            content,
-            hard_profile,
-        )
-        return self._soft_limit_document(
-            subsystem,
-            content,
-            _read_text(default_path),
-            values,
-            hard_maxima,
-            profile_id,
-        )
+        content = _read_text(active_path) if draft is None else draft
+        return self._soft_limit_document(subsystem, content, _read_text(default_path), hard_profile)
 
     def write_soft_limits(
         self,
@@ -424,19 +469,15 @@ class CommissioningConfigStore:
             )
             current = _read_text(active_path)
             self._check_revision(current, revision)
-            values, hard_maxima, profile_id = self._validate_soft_limits(
-                content,
-                hard_profile,
+            document = self._soft_limit_document(
+                subsystem, content, _read_text(default_path), hard_profile
             )
+            # Comments and formatting do not change the running configuration.
+            changed = yaml.safe_load(current) != yaml.safe_load(content)
             _atomic_write(active_path, content)
-            return self._soft_limit_document(
-                subsystem,
-                content,
-                _read_text(default_path),
-                values,
-                hard_maxima,
-                profile_id,
-            )
+            if changed:
+                document["settings_changed_at_ms"] = time.time_ns() // 1_000_000
+            return document
 
     def _motor_config_paths(
         self,
@@ -581,15 +622,31 @@ class CommissioningConfigStore:
         values[NORMAL_SPEED] = float(normal)
         return values, hard_maxima, str(profile_id)
 
-    @staticmethod
     def _soft_limit_document(
+        self,
         subsystem: SubsystemDefinition,
         content: str,
         default_content: str,
-        values: dict[str, float],
-        hard_maxima: dict[str, float],
-        profile_id: str,
+        profile_path: Path,
     ) -> dict:
+        if subsystem.active_soft_limits == profile_path:
+            profile = _parse_core(content, default_content, profile_path)
+            parameters = profile.parameters
+            values = {key: parameters[key] for key in (*SOFT_LIMIT_FIELDS, NORMAL_SPEED)}
+            hard_maxima = {key: values[key] for key in SOFT_LIMIT_FIELDS}
+            profile_id = profile.profile_id
+        else:
+            values, hard_maxima, profile_id = self._validate_soft_limits(content, profile_path)
+            parameters = motor_limits.effective_parameters(
+                motor_limits.load_drivetrain_profile(profile_path),
+                values["motor_velocity_limit_tps"], values["motor_acceleration_limit_tps_s"],
+            )
+        try:
+            info = _core_info(parameters, values)
+            if not all(math.isfinite(value) for value in info.values()):
+                raise ValueError("Non-finite calculated limits")
+        except (ValueError, ArithmeticError) as exc:
+            raise CommissioningValidationError(f"Cannot calculate Core limits: {exc}") from exc
         return {
             "subsystem": subsystem.subsystem_id,
             "content": content,
@@ -599,4 +656,5 @@ class CommissioningConfigStore:
             "hard_maxima": hard_maxima,
             "drivetrain_profile": profile_id,
             "relaunch_required": True,
+            "core_info": info,
         }

@@ -93,28 +93,40 @@ def test_unknown_fields_are_rejected_as_likely_typos(tmp_path):
         load_motor_limits(limits_path, profile)
 
 
-def test_2027_operating_limits_and_legacy_ceiling(tmp_path):
-    profile = PROFILE.with_name("drivetrain_2027.yaml")
-    limits = ACTIVE_LIMITS.with_name("core_2027.yaml")
-    effective = load_effective_drivetrain_configuration(profile, limits)
-    assert effective.parameters["half_length"] == pytest.approx(0.3185)
+def test_core_profile_is_the_motor_configuration(tmp_path):
+    profile = PROFILE.with_name("core.yaml")
+    effective = load_effective_drivetrain_configuration(profile)
+    assert effective.parameters["half_length"] == pytest.approx(0.3085)
     assert effective.parameters["half_width"] == pytest.approx(0.2581)
     assert effective.parameters["max_wheel_joint_velocity_rad_s"] == pytest.approx(8.79645943)
-    assert effective.motor_limits.hard_motor_velocity_limit_tps == 70
-    with pytest.raises(MotorLimitsError, match="exceeds"):
-        load_effective_drivetrain_configuration(PROFILE, limits)
-    with pytest.raises(MotorLimitsError, match="exceeds"):
-        load_motor_limits(_write_limits(tmp_path, "70.1", "80"), effective.profile)
+    assert effective.motor_limits.source_path == profile.resolve()
+    assert effective.motor_limits.normal_motor_velocity_limit_tps == 30
+    # Drive manager passes the resolved configuration path to commission_wheels.
+    assert load_effective_drivetrain_configuration(profile, profile) == effective
+    with pytest.raises(MotorLimitsError, match="separate"):
+        load_effective_drivetrain_configuration(profile, _write_limits(tmp_path, "50", "80"))
 
 
-def test_normal_speed_does_not_lower_overdrive_ceiling(tmp_path):
-    limits = _write_limits(tmp_path, "50", "80")
-    profile = PROFILE.with_name("drivetrain_2027.yaml")
-    limits.write_text(limits.read_text() + "normal_motor_velocity_limit_tps: 25\n")
-    config = load_effective_drivetrain_configuration(profile, limits)
-    assert config.motor_limits.normal_motor_velocity_limit_tps == 25
-    assert "normal_motor_velocity_limit_tps" not in config.parameters
-    assert config.parameters["max_wheel_joint_velocity_rad_s"] == pytest.approx(math.tau)
-    limits.write_text(limits.read_text().replace("25", "51"))
-    with pytest.raises(MotorLimitsError, match="exceeds"):
-        load_effective_drivetrain_configuration(profile, limits)
+def test_core_settings_drive_runtime_limits(tmp_path):
+    profile = tmp_path / "core.yaml"
+    original = PROFILE.with_name("core.yaml").read_text()
+    profile.write_text(original.replace("70.0", "75").replace("80.0", "90"))
+    config = load_effective_drivetrain_configuration(profile)
+    assert config.motor_limits.motor_velocity_limit_tps == 75
+    assert config.motor_limits.motor_acceleration_limit_tps_s == 90
+    assert config.parameters["max_wheel_joint_velocity_rad_s"] == pytest.approx(3 * math.pi)
+    profile.write_text(original.replace("30.0", "71"))
+    with pytest.raises(ValueError, match="exceeds"):
+        load_effective_drivetrain_configuration(profile)
+
+
+@pytest.mark.parametrize("angle", [0, 1, 51, 90])
+def test_speed_projections_are_bounded_and_do_not_set_command_limits(angle):
+    from kanga_core_description.motor_limits import grouser_speed_estimates
+
+    p = load_effective_drivetrain_configuration(PROFILE.with_name("core.yaml")).parameters
+    speed, forward, lateral = grouser_speed_estimates(dict(p, grouser_angle_deg=angle))
+    assert speed == pytest.approx(1.011592834)
+    assert forward == pytest.approx(speed * math.cos(math.radians(angle)))
+    assert lateral == pytest.approx(speed * math.sin(math.radians(angle)))
+    assert math.hypot(forward, lateral) == pytest.approx(speed)

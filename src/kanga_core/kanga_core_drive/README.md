@@ -74,10 +74,8 @@ Host must bring up `can_core` first. Then, inside the container (after build +
 ros2 launch kanga_core_drive drive.launch.py
 ```
 
-The optional `drivetrain_profile` argument defaults to `drivetrain_2027`. The
-separate `motor_limits` argument selects the matching editable `core_2027` (70 TPS)
-or legacy `core` (22 TPS)
-limits from `kanga_core_description`.
+The 2027 model reads `kanga_core_description/config/drivetrains/core.yaml`.
+Only Core 2026 uses separate operating limits from `kanga_core_description`.
 
 `launch/drive.launch.py` keeps each wheel's ID, ROS namespace, URDF joint name,
 CAN node ID, and direction in `CORE_DRIVE_MOTORS`. The ODrive nodes and ordered
@@ -127,9 +125,10 @@ just collected confirmation for that exact motor. Normal terminal use omits it
 and retains the interactive prompt. Calibration remains limited to one wheel
 per CLI invocation.
 
-Both launch and commissioning load the same physical profile and editable
-operating-limit file, so the runtime clamp and saved ODrive limits cannot
-silently diverge.
+Launch and motor commissioning read the same Core configuration. Saving
+the file does not update running nodes or flash the ODrives. Relaunch Core
+for runtime changes and recommission the affected motors when changing
+their stored speed or ramp limits.
 
 The generated Fibre file runs in this deliberate order:
 
@@ -144,9 +143,8 @@ can bypass them.
 ## Runtime notes
 
 - `config/drive.yaml` contains runtime behaviour only (publish rate and command
-  timeout). Physical reduction and hard maxima come from the selected
-  `kanga_core_description` drivetrain profile. Effective TPS/TPS-per-second
-  limits come from its separate validated motor-limit file.
+  timeout). The selected Core configuration supplies reduction, velocity
+  and acceleration to the drive nodes and motor commissioning.
 - `wheel_actuator` accepts one atomic `/core/wheel_joint_velocity_command` containing
   all four wheel-joint velocities, applies the selected reduction,
   independently clamps only as a final actuator safety guard, and sends

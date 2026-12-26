@@ -30,7 +30,7 @@ export const initialAppSnapshot: AppSnapshot = {
     freshness: 'fresh',
     battery: { percentage: 78, currentDrawA: 12.4 },
     body: {
-      positionM: { x: 12.4, y: -3.8, z: 0.16 }, yawDeg: 68.2, pitchDeg: 4.6, linearSpeedMps: 0.74, yawRateDegS: -2.1,
+      positionM: { x: 12.4, y: -3.8, z: 0.16 }, yawDeg: 68.2, rollDeg: -1.8, pitchDeg: 4.6, linearSpeedMps: 0.74, yawRateDegS: -2.1,
     },
     wheels,
     suspension: wheels.map((wheel, index) => ({ ...wheel, position: [0.03, -0.01, 0.02, 0.01][index], velocity: 0 })),

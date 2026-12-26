@@ -1,0 +1,24 @@
+.row {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .45rem;
+  animation: appear 140ms ease-out;
+}
+.row button.cancel { background: transparent; border-color: var(--border-strong); color: var(--text-secondary); }
+.row button.confirm { background: var(--accent-blue); color: white; }
+.row button.danger { background: var(--danger); color: white; }
+.row::after {
+  content: '';
+  position: absolute;
+  inset: auto .35rem 0;
+  height: 2px;
+  background: rgb(255 255 255 / .55);
+  pointer-events: none;
+  transform-origin: left;
+  animation: countdown 5s linear forwards;
+}
+@keyframes countdown { to { transform: scaleX(0); } }
+@keyframes appear { from { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .row::after { display: none; } }

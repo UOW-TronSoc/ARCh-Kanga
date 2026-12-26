@@ -20,6 +20,7 @@ export interface ConfigDocument {
   content: string;
   default_content: string;
   revision: string;
+  settings_changed_at_ms?: number;
   hard_maxima?: Record<string, number>;
 }
 
@@ -72,9 +73,9 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   return body as T;
 }
 
-export function write<T>(path: string, method: 'PUT' | 'POST', body?: object) {
+export function write<T>(path: string, method: 'PUT' | 'POST', body?: object, signal?: AbortSignal) {
   return request<T>(path, {
-    method,
+    method, signal,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
